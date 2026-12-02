@@ -233,8 +233,8 @@ textarea { min-height: 88px; }
 .task.done { background: #f1f7f2; }
 .task.done .box { background: var(--green); border-color: var(--green); }
 .task.done .t { text-decoration: line-through; color: var(--muted); }
-.task .t { flex: 1; min-width: 0; }
-.task small { display: block; color: var(--muted); font-size: .82rem; text-decoration: none; font-weight: 450; }
+.task .t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.task small { display: block; color: var(--muted); font-size: .82rem; text-decoration: none; font-weight: 450; overflow-wrap: anywhere; }
 .task.done small { text-decoration: none; }
 .xp { font-weight: 750; color: var(--green); white-space: nowrap; }
 .task-line { display: flex; gap: 6px; align-items: stretch; }

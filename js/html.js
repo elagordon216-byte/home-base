@@ -2,8 +2,9 @@ export function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-export function taskButton({ kind, id, label, sub, xp, done }) {
-  return `<button type="button" class="task${done ? ' done' : ''}" data-act="check" data-kind="${esc(kind)}" data-id="${esc(id)}">
+export function taskButton({ kind, id, label, sub, xp, done, date }) {
+  const when = date ? ` data-date="${esc(date)}"` : '';
+  return `<button type="button" class="task${done ? ' done' : ''}" data-act="check" data-kind="${esc(kind)}" data-id="${esc(id)}"${when}>
     <span class="box" aria-hidden="true">${done ? '✓' : ''}</span>
     <span class="t">${esc(label)}${sub ? `<small>${esc(sub)}</small>` : ''}</span>
     ${xp ? `<span class="xp">+${esc(xp)}</span>` : '<span class="xp"></span>'}

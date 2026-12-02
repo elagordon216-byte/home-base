@@ -5,6 +5,7 @@ import { autoDayType, dayTypeOf } from './days.js';
 import { PHASE_NAMES, phaseOfDay } from './moon.js';
 import { priorityName } from './labels.js';
 import { carriedOn } from './witchy.js';
+import { isRhythmKey } from './rhythm.js';
 
 export function labelForKey(state, key, day) {
   let m;
@@ -30,6 +31,8 @@ export function labelForKey(state, key, day) {
     return 'Essentials: ' + (names[m[1]] || m[1]);
   }
   if (key === 'focus:weekly-cleaning') return 'Weekly cleaning focus';
+  if (key === 'rhythm:food') return 'Kitchen / food rhythm';
+  if (key === 'rhythm:witch') return 'Witchy weekly rhythm';
   return key;
 }
 
@@ -38,7 +41,9 @@ export function snapshotFor(state, iso, finalized = false, now = new Date().toIS
   const c = d.checks || {};
   const w = d.witchy || {};
   const completed = [];
-  Object.keys(c).forEach(k => { if (c[k] && k !== 'focus:weekly-cleaning') completed.push(labelForKey(state, k, d)); });
+  Object.keys(c).forEach(k => {
+    if (c[k] && k !== 'focus:weekly-cleaning' && !isRhythmKey(k)) completed.push(labelForKey(state, k, d));
+  });
   const entries = (state.xpLog || []).filter(e => e.date === iso);
   const taskXP = entries.filter(e => e.kind === 'task').reduce((a, e) => a + e.amount, 0);
   const bonusXP = entries.filter(e => e.kind !== 'task').reduce((a, e) => a + e.amount, 0);
