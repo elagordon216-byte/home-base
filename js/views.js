@@ -12,6 +12,7 @@ import { currentStreak, dayXP, levelProgress, totalXP } from './xp.js';
 import { labelForKey, snapshotFor } from './snapshot.js';
 import { activeSabbatKey, phaseOfDay, sabbatOfDay, sabbatRange, seasonalInfo, upcomingSabbats, moonPhaseFor, nextMoonEvent, PHASE_NAMES, PRINCIPAL, SABBAT_INFO } from './moon.js';
 import { priorityName, tpl } from './labels.js';
+import { foodLabel, RHYTHM_FOOD, RHYTHM_WITCH, witchRhythm, WITCH_RHYTHM } from './rhythm.js';
 import {
   BADDAY_ITEMS, EF_BONUSES, LIST_GROUPS, TIMER_MILESTONES, levelRewardCatalog, lunarPhaseData,
   projectStages, sabbatData, seasonalCatalog,
@@ -42,16 +43,6 @@ const WITCHY_DAILY = [
   ['card', 'Morning card pull or evening reflection.', 'Use your card as a journaling prompt, not a command.'],
   ['hearth', 'One small hearth/kitchen blessing or mindful home task.', 'Stir a meal with an intention, refresh altar water, or tidy one meaningful spot.'],
   ['close', 'Close the day: gratitude, release, or one sentence in a grimoire.', 'Skip freely when you need sleep.'],
-];
-
-const WEEKLY_WITCH = [
-  ['Monday — Hearth & protection', 'Set a household intention; refresh one small home or altar area while doing the bathroom and batch-cooking routine.'],
-  ['Tuesday — Kitchen witchery', 'Bread day: an intention for nourishment, a recipe note, or a kitchen blessing. No writing required.'],
-  ['Wednesday — Study & divination', 'Pull a card, read a short reference, or add one note to your grimoire.'],
-  ['Thursday — Craft & growth', 'Fiber craft, seasonal making, plant care, or baking with an intention.'],
-  ['Friday — Beauty & gratitude', 'Seasonal decor, a self-care ritual, or three things to celebrate.'],
-  ['Saturday — Nature & connection', 'Notice the season outdoors, or a family-friendly seasonal activity.'],
-  ['Sunday — Reflection & reset', 'A weekly spread, a look at the coming week, one tiny intention. No writing required.'],
 ];
 
 /** Hidden on a Holiday house view so the room doesn’t nudge cleaning or laundry. The full Today list still has them. */
@@ -139,6 +130,22 @@ function roomButton(view, selected, baskets) {
   </button>`;
 }
 
+function rhythmHTML(state, date) {
+  const wd = weekday(date);
+  const food = foodLabel(wd);
+  const witch = witchRhythm(wd);
+  const foodDone = checked(state, date, RHYTHM_FOOD);
+  const witchDone = checked(state, date, RHYTHM_WITCH);
+  return `<section class="panel" data-rhythm="day">
+    <div class="head"><h2>Kitchen and witchy</h2><span class="pill">${esc(WEEKDAYS[wd])}</span></div>
+    <p class="muted">Today’s line from the weekly schedule. These reset with the date. Checking them doesn’t pay XP or Hearthgold.</p>
+    <div class="tasks">
+      ${taskButton({ kind: 'rhythm', id: 'food', label: food, sub: 'Kitchen and food. Not the cleaning focus.', xp: '', done: foodDone, date })}
+      ${taskButton({ kind: 'rhythm', id: 'witch', label: witch.name, sub: witch.prompt, xp: '', done: witchDone, date })}
+    </div>
+  </section>`;
+}
+
 function homeHTML(state, today, minutes) {
   const views = roomViews(state, today);
   const selected = state.ui.room || views.find(v => v.focus)?.id || 'kitchen';
@@ -179,6 +186,7 @@ function homeHTML(state, today, minutes) {
   const xp = dayXP(state, today);
   return [
     nowHTML(state, today, minutes),
+    rhythmHTML(state, today),
     `<section class="panel">
       <div class="head"><h2>Your house</h2><span class="pill">${esc(fmtDate(today))} · ${esc(WEEKDAYS[wd])}</span></div>
       <div class="house">
@@ -574,7 +582,16 @@ function witchyHTML(state, today) {
       <label class="field">Astrology / intention<textarea id="astroNote" data-bind="astro">${esc(w.astro || '')}</textarea></label>
       <div class="tasks">${WITCHY_DAILY.map(([id, label, subtext]) => taskButton({ kind: 'witch', id, label, sub: subtext, xp: '1 🪙', done: !!w.checks?.[id] })).join('')}</div>`;
   } else if (sub === 'weekly') {
-    body = `<div class="tasks">${WEEKLY_WITCH.map(([t, d]) => `<div class="card"><strong>${esc(t)}</strong><small>${esc(d)}</small></div>`).join('')}</div><p class="muted">One breath, one card, or one sentence counts.</p>`;
+    const wd = weekday(date);
+    const rows = WITCH_RHYTHM.map(item => {
+      const title = WEEKDAYS[item.wd] + ' — ' + item.name;
+      if (item.wd !== wd) return `<div class="card"><strong>${esc(title)}</strong><small>${esc(item.prompt)}</small></div>`;
+      return taskButton({
+        kind: 'rhythm', id: 'witch', label: title, sub: item.prompt, xp: '',
+        done: checked(state, date, RHYTHM_WITCH), date,
+      });
+    }).join('');
+    body = `<p class="muted">Today’s rhythm is the same check as on Home. It pays no XP and no Hearthgold.</p><div class="tasks">${rows}</div><p class="muted">One breath, one card, or one sentence counts.</p>`;
   } else if (sub === 'lunar') {
     const phase = phaseOfDay(day, date);
     const auto = moonPhaseFor(date);

@@ -12,6 +12,7 @@ import { snapshotFor } from './snapshot.js';
 import { blankDay } from './defaults.js';
 import { priorityProject, tpl } from './labels.js';
 import { clearSpanKey, spanChecked } from './witchy.js';
+import { isRhythmKey, RHYTHM_FOOD, RHYTHM_WITCH } from './rhythm.js';
 
 export function ensureDay(state, date) {
   if (!state.days[date]) state.days[date] = blankDay();
@@ -195,6 +196,19 @@ export function toggleSpan(state, date, kind, itemKey, checked) {
   if (checked && spanChecked(state, date, kind, itemKey)) return { xp: 0, gold: 0 };
   if (!checked) clearSpanKey(state, date, kind, itemKey);
   return toggleWitch(state, date, field, itemKey, goldKey, desc, checked);
+}
+
+/**
+ * Kitchen/food line or Witchy weekly rhythm (D39). Stored on this date only.
+ * Pays nothing. Does not touch the XP log, Hearthgold, rooms, or other tasks.
+ */
+export function toggleRhythm(state, date, which, checked) {
+  const key = which === 'food' ? RHYTHM_FOOD : which === 'witch' ? RHYTHM_WITCH : null;
+  if (!key) return { xp: 0, gold: 0 };
+  const day = ensureDay(state, date);
+  if (checked) day.checks[key] = true;
+  else delete day.checks[key];
+  return { xp: 0, gold: 0 };
 }
 
 export function setDayType(state, date, type) {
@@ -411,6 +425,10 @@ export function clearToday(state, date) {
   let xp = 0;
   let gold = 0;
   for (const key of Object.keys(day.checks)) {
+    if (isRhythmKey(key)) {
+      delete day.checks[key];
+      continue;
+    }
     if (/^(task|basket|todo|bad):/.test(key)) {
       xp += reverseXP(state, date, key);
       gold += reverseGold(state, date, key, key);

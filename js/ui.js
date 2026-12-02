@@ -9,7 +9,7 @@ import {
   clearToday, clockIn, ensureDay, manualBadDay, manualStreak, openMystery, quickWin,
   refresh, setDayType, setEnergy, setItemWords, setProjectWords, markQuest,
   timerPause, timerStop, timerTick, toggleBasket, toggleCustom, toggleEssential,
-  toggleListed, toggleMorningNovel, toggleSpan, toggleTodo, toggleWitch,
+  toggleListed, toggleMorningNovel, toggleRhythm, toggleSpan, toggleTodo, toggleWitch,
 } from './actions.js';
 import { spanChecked } from './witchy.js';
 import { addCustomQuest, pickQuest } from './quests.js';
@@ -384,7 +384,7 @@ function onClick(e) {
     return;
   }
   if (act === 'room') { state.ui.room = el.dataset.id; save(); draw(); return; }
-  if (act === 'check') return doCheck(el.dataset.kind, el.dataset.id, date);
+  if (act === 'check') return doCheck(el.dataset.kind, el.dataset.id, el.dataset.date || date);
   if (act === 'day-type') { finish({ xp: setDayType(state, selectedDate(), el.dataset.id), gold: 0 }); return; }
   if (act === 'energy') { setEnergy(state, selectedDate(), el.dataset.id); finish(); return; }
   if (act === 'bad-toggle') {
@@ -591,6 +591,9 @@ function doCheck(kind, id, date) {
     result = toggleSpan(state, date, 'lunar', id, !spanChecked(state, date, 'lunar', id));
   } else if (kind === 'sabbat') {
     result = toggleSpan(state, date, 'sabbat', id, !spanChecked(state, date, 'sabbat', id));
+  } else if (kind === 'rhythm') {
+    const on = id === 'food' ? !day.checks['rhythm:food'] : id === 'witch' ? !day.checks['rhythm:witch'] : null;
+    if (on !== null) result = toggleRhythm(state, date, id, on);
   } else if (kind === 'focus') {
     if (day.checks['focus:weekly-cleaning']) delete day.checks['focus:weekly-cleaning'];
     else day.checks['focus:weekly-cleaning'] = true;
