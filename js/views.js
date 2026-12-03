@@ -13,6 +13,7 @@ import { labelForKey, snapshotFor } from './snapshot.js';
 import { activeSabbatKey, phaseOfDay, sabbatOfDay, sabbatRange, seasonalInfo, upcomingSabbats, moonPhaseFor, nextMoonEvent, PHASE_NAMES, PRINCIPAL, SABBAT_INFO } from './moon.js';
 import { priorityName, tpl } from './labels.js';
 import { foodLabel, RHYTHM_FOOD, RHYTHM_WITCH, witchRhythm, WITCH_RHYTHM } from './rhythm.js';
+import { craftHTML, homeBigCleanHTML, homeMenuHTML, planExtrasHTML, sabbatFoodHTML, writeExtrasHTML } from './planner.js';
 import {
   BADDAY_ITEMS, EF_BONUSES, LIST_GROUPS, TIMER_MILESTONES, levelRewardCatalog, lunarPhaseData,
   projectStages, sabbatData, seasonalCatalog,
@@ -143,6 +144,7 @@ function rhythmHTML(state, date) {
       ${taskButton({ kind: 'rhythm', id: 'food', label: food, sub: 'Kitchen and food. Not the cleaning focus.', xp: '', done: foodDone, date })}
       ${taskButton({ kind: 'rhythm', id: 'witch', label: witch.name, sub: witch.prompt, xp: '', done: witchDone, date })}
     </div>
+    ${homeMenuHTML(state, date)}
   </section>`;
 }
 
@@ -209,6 +211,7 @@ function homeHTML(state, today, minutes) {
         kind: 'task', id: MAIN_CLEAN, label: 'Today’s main cleaning task', sub: mainSub,
         xp: (1 + bonus) + ' XP', done: checked(state, today, 'task:' + MAIN_CLEAN),
       })}</div>`}
+      ${homeBigCleanHTML(state, today)}
     </section>`,
     questHTML(state, today),
     focusHTML(state, today),
@@ -479,7 +482,7 @@ function writeHTML(state, today) {
     ? `<strong>No writing ${wd === 2 ? 'on Tuesday' : wd === 0 ? 'on Sunday' : 'on a sick day'}.</strong> Rest counts. <button type="button" class="secondary small" data-act="write-anyway">Writing anyway today</button>`
     : (day.authorOverride ? `<strong>Writing anyway today.</strong> Keep it short. <button type="button" class="secondary small" data-act="undo-override">Back to no-writing</button>` : '')}
   </div>`;
-  return banner + novelBlock + (nw || day.authorOverride ? override : '') + tracker + authorTasks + projectsHTML(state) + protocolHTML(state);
+  return banner + novelBlock + (nw || day.authorOverride ? override : '') + writeExtrasHTML(state, today) + tracker + authorTasks + projectsHTML(state) + protocolHTML(state);
 }
 
 function seriesHTML(state, pen, open) {
@@ -574,7 +577,7 @@ function witchyHTML(state, today) {
   const date = state.date || today;
   const day = state.days[date] || {};
   const sub = state.ui.witchy || 'daily';
-  const tabs = [['daily', '☀️ Daily'], ['weekly', '📅 Weekly'], ['lunar', '🌙 Lunar'], ['sabbat', '🕯️ Sabbat']].map(([id, label]) => `<button type="button" class="${sub === id ? 'on' : ''}" data-act="witch-tab" data-id="${id}">${label}</button>`).join('');
+  const tabs = [['daily', '☀️ Daily'], ['weekly', '📅 Weekly'], ['lunar', '🌙 Lunar'], ['sabbat', '🕯️ Sabbat'], ['craft', '🧶 Craft & growth']].map(([id, label]) => `<button type="button" class="${sub === id ? 'on' : ''}" data-act="witch-tab" data-id="${id}">${label}</button>`).join('');
   let body = '';
   if (sub === 'daily') {
     const w = day.witchy || {};
@@ -605,6 +608,8 @@ function witchyHTML(state, today) {
       <div class="notice">${esc(data.title)}</div>
       <div class="tasks">${data.tasks.map(([id, label]) => taskButton({ kind: 'lunar', id: phase + ':' + id, label, sub: 'Optional. A small version counts.', xp: '1 🪙', done: !!lunarChecks[phase + ':' + id] })).join('')}</div>
       <p class="muted">${nexts.map(([t, e]) => esc(PHASE_NAMES[t]) + ' · ' + esc(fmtDate(isoOf(e.at), { weekday: false }))).join(' · ')}</p>`;
+  } else if (sub === 'craft') {
+    body = craftHTML(state, date);
   } else {
     const sab = sabbatOfDay(day, date);
     const data = sabbatData[sab] || sabbatData.samhain;
@@ -616,7 +621,8 @@ function witchyHTML(state, today) {
       <p class="muted">Once checked, a task stays checked until the next Sabbat, or until you uncheck it. It pays 1 Hearthgold when you check it.</p>
       <div class="notice">${esc(data.title)}</div>
       <div class="tasks">${data.tasks.map(([id, label]) => taskButton({ kind: 'sabbat', id: sab + ':' + id, label, sub: 'Adapt it to your household.', xp: '1 🪙', done: !!sabChecks[sab + ':' + id] })).join('')}</div>
-      <div class="tasks">${ups.map(s => `<div class="card"><strong>${SABBAT_INFO[s.key].emoji} ${esc(SABBAT_INFO[s.key].name)}</strong><small>${esc(sabbatRange(s))}. ${esc(SABBAT_INFO[s.key].desc)}</small></div>`).join('')}</div>`;
+      <div class="tasks">${ups.map(s => `<div class="card"><strong>${SABBAT_INFO[s.key].emoji} ${esc(SABBAT_INFO[s.key].name)}</strong><small>${esc(sabbatRange(s))}. ${esc(SABBAT_INFO[s.key].desc)}</small></div>`).join('')}</div>
+      ${sabbatFoodHTML(sab)}`;
   }
   return `<div class="tabs" style="position:static;padding-left:0">${tabs}</div><section class="panel">${body}</section>`;
 }
@@ -651,13 +657,14 @@ function logHTML(state, today) {
   </section>`;
 }
 
-function planHTML(state) {
+function planHTML(state, today) {
   const name = esc(priorityName(state));
   const days = [1, 2, 3, 4, 5, 6, 0].map(wd => `<div class="card"><strong>${esc(WEEKDAYS[wd])}</strong><small>${esc(DAY_PLAN[wd])} Cleaning: ${esc(FOCUS_LABELS[wd]) || 'no room focus'}.</small></div>`).join('');
   return `<section class="panel"><h2>Week at a glance</h2>
     <p class="muted">A rhythm, not a contract. Preschool is Monday–Thursday, 7:50 AM–3:20 PM. Tuesday and Sunday are no-writing days. The morning novel is optional those days.</p>
     <div class="tasks">${days}</div>
   </section>
+  ${planExtrasHTML(state, today)}
   <section class="panel"><h2>Daily rhythm</h2>
     <div class="card"><strong>Morning</strong><small>Get dressed, feed everyone, preschool bag, 7:50 drop-off on school days. Shower, teeth, and hair are on the self-care list. Start with the morning novel when it’s a writing day.</small></div>
     <div class="card"><strong>While they’re at school</strong><small>Short housework with the 1-year-old nearby. Don’t count on a nap for a long project.</small></div>
@@ -737,7 +744,7 @@ export function viewHTML(state, today, minutes) {
   if (tab === 'write') return writeHTML(state, today);
   if (tab === 'witchy') return witchyHTML(state, today);
   if (tab === 'log') return logHTML(state, today);
-  if (tab === 'plan') return planHTML(state);
+  if (tab === 'plan') return planHTML(state, today);
   if (tab === 'rewards') return rewardsHTML(state, today);
   return homeHTML(state, today, minutes);
 }

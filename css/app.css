@@ -116,7 +116,7 @@ button.small { min-height: 44px; padding: 8px 10px; font-size: .92rem; }
 }
 .seg button.on { background: var(--green); color: #fff; }
 label.field { display: block; font-size: .85rem; color: var(--muted); font-weight: 650; margin: 8px 0; }
-input[type=text], input[type=number], input[type=date], select, textarea {
+input[type=text], input[type=number], input[type=date], input[type=month], select, textarea {
   width: 100%;
   border: 1px solid #cbd5cc;
   border-radius: 12px;
@@ -250,6 +250,10 @@ textarea { min-height: 88px; }
 }
 .card strong { display: block; }
 .card small { display: block; color: var(--muted); margin-top: 3px; }
+.menu-day p { margin: 4px 0; }
+.quiet-note { background: var(--soft); border-radius: 12px; padding: 10px 12px; }
+details.card summary { cursor: pointer; min-height: 44px; }
+details.card summary strong { display: inline; }
 .hero {
   background: linear-gradient(160deg, #315e4b, #4e7a62);
   color: #fff;
