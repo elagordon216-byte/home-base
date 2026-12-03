@@ -1,5 +1,5 @@
 /* Home Base service worker. Bump VERSION when shipping a new app shell. */
-const VERSION = '5';
+const VERSION = '6';
 const CACHE = 'home-base-' + VERSION;
 const ASSETS = [
   './',

@@ -1,11 +1,32 @@
-// Rotating menu week math (D40).
+// Rotating menu week math (D40) and the Thursday bake / Friday treat lists (D43).
 // Week 1 is the Monday in menuStart (default 30 Nov 2026). The week number is
 // floor(days since that Monday / 7) mod 4, plus 1. A skipped week keeps counting.
+// The bake is that same week count mod 6, and the treat is that count mod 8.
 
 import { dateShift, daysBetween, isISO, weekStart, weekday } from './dates.js';
 import { MENU_DATA } from './menu-data.js';
 
 export const MENU_START_DEFAULT = '2026-11-30';
+
+export const THURSDAY_BAKES = [
+  'Rolls',
+  'Biscuits',
+  'Flatbread',
+  'Pizza dough',
+  'Sweet bread',
+  'Muffins',
+];
+
+export const FRIDAY_TREATS = [
+  'Cookies',
+  'Brownies',
+  'Cake',
+  'Pie',
+  'Cinnamon rolls',
+  'Fruit crisp',
+  'Pudding',
+  'Homemade snack bars',
+];
 
 const SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -13,11 +34,31 @@ export function menuStartOf(state) {
   return isISO(state?.menuStart) ? state.menuStart : MENU_START_DEFAULT;
 }
 
+/** Weeks since the menu start Monday. Negative when the date is before that Monday. */
+export function weeksSinceStart(iso, start = MENU_START_DEFAULT) {
+  const origin = isISO(start) ? start : MENU_START_DEFAULT;
+  return Math.floor(daysBetween(origin, iso) / 7);
+}
+
+/** Non-negative remainder, so a week before the start still names a real item. */
+export function cycleIndex(n, length) {
+  const len = length | 0;
+  if (len <= 0) return 0;
+  const index = Math.trunc(Number(n) || 0) % len;
+  return (index + len) % len;
+}
+
 /** 1–4. Dates before the start Monday still land on a week in the cycle. */
 export function menuWeekNumber(iso, start = MENU_START_DEFAULT) {
-  const origin = isISO(start) ? start : MENU_START_DEFAULT;
-  const idx = Math.floor(daysBetween(origin, iso) / 7);
-  return ((idx % 4) + 4) % 4 + 1;
+  return cycleIndex(weeksSinceStart(iso, start), 4) + 1;
+}
+
+export function thursdayBake(iso, start = MENU_START_DEFAULT) {
+  return THURSDAY_BAKES[cycleIndex(weeksSinceStart(iso, start), THURSDAY_BAKES.length)];
+}
+
+export function fridayTreat(iso, start = MENU_START_DEFAULT) {
+  return FRIDAY_TREATS[cycleIndex(weeksSinceStart(iso, start), FRIDAY_TREATS.length)];
 }
 
 /** Monday that opens the 4-week cycle containing iso. */

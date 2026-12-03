@@ -9,8 +9,9 @@ import { priorityProject } from './labels.js';
 import { ROOMS } from './rooms.js';
 import { MENU_DATA } from './menu-data.js';
 import {
-  clearGrocery, groceryChecked, groceryMonthKey, menuDay, menuStartOf, menuWeekNumber,
-  mondayOfMenuWeek, monthlyGroceryItems, setMenuStart, viewedMenuWeek, weeklyGroceryItems,
+  clearGrocery, fridayTreat, groceryChecked, groceryMonthKey, menuDay, menuStartOf, menuWeekNumber,
+  mondayOfMenuWeek, monthlyGroceryItems, setMenuStart, THURSDAY_BAKES, thursdayBake, FRIDAY_TREATS,
+  viewedMenuWeek, weeklyGroceryItems, weeksSinceStart, cycleIndex,
 } from './menu.js';
 import {
   BIG_CLEANS, bigCleansForHome, normalizeBigCleans, setMaintenanceLastDone, setMaintenanceNextDue,
@@ -306,10 +307,22 @@ export function sabbatFoodHTML(key) {
   return `<p class="quiet-note" data-sabbat-food="${esc(key)}"><strong>${esc(name)} kitchen.</strong> ${esc(line)}. On the festival dates this also sits with Kitchen and witchy. It doesn’t replace the sabbat tasks.</p>`;
 }
 
+function kitchenRotationHTML(date, start) {
+  const wd = weekday(date);
+  if (wd === 4) {
+    return `<p class="task rotation-line" data-rotation="bake"><span class="t">This week’s bake: ${esc(thursdayBake(date, start))}</span></p>`;
+  }
+  if (wd === 5) {
+    return `<p class="task rotation-line" data-rotation="treat"><span class="t">This week’s treat: ${esc(fridayTreat(date, start))} (kiddo can help)</span></p>`;
+  }
+  return '';
+}
+
 export function homeMenuHTML(state, date) {
   const start = menuStartOf(state);
+  const rotation = kitchenRotationHTML(date, start);
   const { week, day } = menuDay(date, start);
-  if (!day) return '';
+  if (!day) return rotation;
   const meals = [
     ['breakfast', 'Breakfast', day.breakfast, ''],
     ['lunch', 'Lunch', day.lunch, ''],
@@ -342,8 +355,25 @@ export function homeMenuHTML(state, date) {
     if (names.length) craft = `<p class="muted" data-craft-mention="1">In progress: ${names.map(esc).join(', ')}</p>`;
   }
   return `<p class="muted" data-menu-week="${week}">Week ${week} menu. A check is only for today. It pays no XP and no gold.</p>
-    <div class="tasks" data-menu="today">${buttons}</div>
+    <div class="tasks" data-menu="today">${rotation}${buttons}</div>
     ${prep}${sabbat}${craft}`;
+}
+
+function rotationListHTML(kind, title, items, at, note) {
+  const rows = items.map((name, i) => {
+    const on = i === at;
+    return `<li${on ? ' class="on" aria-current="true"' : ''}>${esc(name)}</li>`;
+  }).join('');
+  return `<div data-rotation-list="${kind}"><h3>${esc(title)}</h3>${note ? `<p class="muted">${esc(note)}</p>` : ''}<ol>${rows}</ol></div>`;
+}
+
+function rotationPlanHTML(today, start) {
+  const n = weeksSinceStart(today, start);
+  return `<div class="rotations" data-rotations="week">
+    <p class="muted">These follow the menu’s start Monday. Not a checklist, and they pay nothing.</p>
+    ${rotationListHTML('bake', 'Thursday bake', THURSDAY_BAKES, cycleIndex(n, THURSDAY_BAKES.length), '')}
+    ${rotationListHTML('treat', 'Friday treat', FRIDAY_TREATS, cycleIndex(n, FRIDAY_TREATS.length), 'Your 4-year-old can help.')}
+  </div>`;
 }
 
 function placeLabel(item) {
@@ -411,6 +441,7 @@ function menuPlanHTML(state, today) {
     <p class="muted">Four weeks, then it repeats. A skipped week keeps counting from the start Monday.</p>
     <label class="field">Week 1 starts Monday<input id="menuStart" data-bind="menu-start" type="date" value="${esc(start)}"></label>
     <div class="seg days">${picker}</div>
+    ${rotationPlanHTML(today, start)}
     ${festival ? sabbatFoodHTML(festival.key) : ''}
     <div class="tasks" style="margin-top:10px">${days}</div>
   </section>`;
