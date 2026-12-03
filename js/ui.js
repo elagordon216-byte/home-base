@@ -8,9 +8,11 @@ import {
   addBonus, awardHyperfocusManual, buyGoldItem, claimLevelReward, claimShop,
   clearToday, clockIn, ensureDay, manualBadDay, manualStreak, openMystery, quickWin,
   refresh, setDayType, setEnergy, setItemWords, setProjectWords, markQuest,
-  timerPause, timerStop, timerTick, toggleBasket, toggleCustom, toggleEssential,
-  toggleListed, toggleMorningNovel, toggleRhythm, toggleSpan, toggleTodo, toggleWitch,
+  timerPause, timerStop, timerTick, toggleBasket, toggleBigClean, toggleCustom, toggleEssential,
+  toggleListed, toggleMorningNovel, togglePlainCheck, toggleRhythm, toggleSpan, toggleTodo, toggleWitch,
 } from './actions.js';
+import { PREP_IDS, plannerChange, plannerClick, plannerInput, toggleFreezerUsed, toggleRevision } from './planner.js';
+import { groceryChecked, toggleGrocery } from './menu.js';
 import { spanChecked } from './witchy.js';
 import { addCustomQuest, pickQuest } from './quests.js';
 import { snapshotFor } from './snapshot.js';
@@ -253,6 +255,7 @@ function onInput(e) {
   const el = e.target;
   const bindName = el.dataset.bind;
   if (!bindName) return;
+  if (plannerInput(state, el)) { save(); return; }
   const date = selectedDate();
   if (bindName === 'note') {
     ensureDay(state, date).notes[el.dataset.key] = el.value;
@@ -297,6 +300,7 @@ function onChange(e) {
   }
   const bindName = el.dataset.bind;
   if (!bindName) return;
+  if (plannerChange(state, el)) { finish(); return; }
   const date = selectedDate();
   if (bindName === 'date') {
     state.date = isISO(el.value) ? el.value : todayIso();
@@ -384,7 +388,14 @@ function onClick(e) {
     return;
   }
   if (act === 'room') { state.ui.room = el.dataset.id; save(); draw(); return; }
-  if (act === 'check') return doCheck(el.dataset.kind, el.dataset.id, el.dataset.date || date);
+  const planned = plannerClick(state, act, el, date);
+  if (planned) {
+    if (planned.toast) toast(planned.toast);
+    if (planned.draw === false) return;
+    finish(planned.result);
+    return;
+  }
+  if (act === 'check') return doCheck(el, el.dataset.date || date);
   if (act === 'day-type') { finish({ xp: setDayType(state, selectedDate(), el.dataset.id), gold: 0 }); return; }
   if (act === 'energy') { setEnergy(state, selectedDate(), el.dataset.id); finish(); return; }
   if (act === 'bad-toggle') {
@@ -567,7 +578,9 @@ function onClick(e) {
   }
 }
 
-function doCheck(kind, id, date) {
+function doCheck(el, date) {
+  const kind = el.dataset.kind;
+  const id = el.dataset.id;
   const day = ensureDay(state, date);
   let result = { xp: 0, gold: 0 };
   if (kind === 'task') {
@@ -597,6 +610,18 @@ function doCheck(kind, id, date) {
   } else if (kind === 'focus') {
     if (day.checks['focus:weekly-cleaning']) delete day.checks['focus:weekly-cleaning'];
     else day.checks['focus:weekly-cleaning'] = true;
+  } else if (kind === 'menu' && ['breakfast', 'lunch', 'dinner'].includes(id)) {
+    result = togglePlainCheck(state, date, 'menu:' + id, !day.checks['menu:' + id]);
+  } else if (kind === 'prep' && PREP_IDS.has(id)) {
+    result = togglePlainCheck(state, date, 'prep:' + id, !day.checks['prep:' + id]);
+  } else if (kind === 'grocery') {
+    result = toggleGrocery(state, el.dataset.period, el.dataset.bucket, id, !groceryChecked(state, el.dataset.period, el.dataset.bucket, id));
+  } else if (kind === 'big') {
+    result = toggleBigClean(state, date, id, state.bigCleans?.[id]?.paidOn !== date);
+  } else if (kind === 'revision') {
+    result = toggleRevision(state, el.dataset.project, id);
+  } else if (kind === 'freezer') {
+    result = toggleFreezerUsed(state, id);
   }
   finish(result);
 }

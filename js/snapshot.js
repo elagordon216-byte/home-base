@@ -6,6 +6,7 @@ import { PHASE_NAMES, phaseOfDay } from './moon.js';
 import { priorityName } from './labels.js';
 import { carriedOn } from './witchy.js';
 import { isRhythmKey } from './rhythm.js';
+import { bigCleanLabel } from './big-clean.js';
 
 export function labelForKey(state, key, day) {
   let m;
@@ -33,6 +34,9 @@ export function labelForKey(state, key, day) {
   if (key === 'focus:weekly-cleaning') return 'Weekly cleaning focus';
   if (key === 'rhythm:food') return 'Kitchen / food rhythm';
   if (key === 'rhythm:witch') return 'Witchy weekly rhythm';
+  if (key.startsWith('big:')) return 'Big clean: ' + bigCleanLabel(key.slice(4));
+  if (key.startsWith('menu:')) return 'Menu';
+  if (key.startsWith('prep:')) return 'Sunday prep';
   return key;
 }
 
@@ -42,7 +46,7 @@ export function snapshotFor(state, iso, finalized = false, now = new Date().toIS
   const w = d.witchy || {};
   const completed = [];
   Object.keys(c).forEach(k => {
-    if (c[k] && k !== 'focus:weekly-cleaning' && !isRhythmKey(k)) completed.push(labelForKey(state, k, d));
+    if (c[k] && k !== 'focus:weekly-cleaning' && !isRhythmKey(k) && !k.startsWith('menu:') && !k.startsWith('prep:')) completed.push(labelForKey(state, k, d));
   });
   const entries = (state.xpLog || []).filter(e => e.date === iso);
   const taskXP = entries.filter(e => e.kind === 'task').reduce((a, e) => a + e.amount, 0);

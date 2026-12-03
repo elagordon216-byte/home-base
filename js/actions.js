@@ -5,6 +5,10 @@ import { autoDayType, dayTypeOf, essentialsOn, noWriting } from './days.js';
 import { BADDAY_ITEMS, TIMER_MILESTONES } from './v2-data.js';
 import { awardGold, awardXP, maybeStreak, reverseGold, reverseXP, xpEntry } from './xp.js';
 import { focusRoomIds, MAIN_CLEAN } from './rooms.js';
+import {
+  BIG_CLEAN_FOCUS_XP, BIG_CLEAN_GOLD, BIG_CLEAN_TASK_XP, BIG_CLEANS, bigCleanById,
+  restoreMaintenance, rollBigClean, stampMaintenance,
+} from './big-clean.js';
 import { catchUpRooms } from './rooms.js';
 import { setQuestStep, syncQuest } from './quests.js';
 import { syncBadges } from './badges.js';
@@ -209,6 +213,54 @@ export function toggleRhythm(state, date, which, checked) {
   if (checked) day.checks[key] = true;
   else delete day.checks[key];
   return { xp: 0, gold: 0 };
+}
+
+/** A saved mark that pays nothing: menu meals and Sunday prep. */
+export function togglePlainCheck(state, date, key, checked) {
+  const day = ensureDay(state, date);
+  if (checked) day.checks[key] = true;
+  else delete day.checks[key];
+  return { xp: 0, gold: 0 };
+}
+
+/**
+ * One finished Big clean pays 1 XP + the 1 XP focus bonus + 1 gold.
+ * Keys are per item, so this does not use or block the main clean's focus-bonus.
+ * The room level is not touched.
+ */
+export function toggleBigClean(state, date, id, checked) {
+  const item = bigCleanById(id);
+  const rec = state.bigCleans?.[id];
+  if (!item || !rec) return { xp: 0, gold: 0 };
+  const day = ensureDay(state, date);
+  const xpKey = 'big:' + id;
+  const bonusKey = 'big-bonus:' + id;
+  let xp = 0;
+  let gold = 0;
+  if (checked) {
+    if (rec.paidOn === date) return { xp: 0, gold: 0 };
+    rec.prior = { lastDone: rec.lastDone, nextDue: rec.nextDue, paidOn: rec.paidOn };
+    rec.lastDone = date;
+    rec.nextDue = rollBigClean(item, date);
+    rec.paidOn = date;
+    day.checks[xpKey] = true;
+    xp += awardXP(state, date, xpKey, BIG_CLEAN_TASK_XP, item.label, 'task');
+    xp += awardXP(state, date, bonusKey, BIG_CLEAN_FOCUS_XP, 'Big clean focus bonus', 'bonus');
+    gold += awardGold(state, date, xpKey, BIG_CLEAN_GOLD, item.label);
+    if (item.maintenance) stampMaintenance(state, item.maintenance, date);
+  } else if (rec.paidOn === date) {
+    delete day.checks[xpKey];
+    xp -= reverseXP(state, date, xpKey);
+    xp -= reverseXP(state, date, bonusKey);
+    gold -= reverseGold(state, date, xpKey, item.label);
+    const prior = rec.prior || { lastDone: null, nextDue: null, paidOn: null };
+    rec.lastDone = prior.lastDone;
+    rec.nextDue = prior.nextDue;
+    rec.paidOn = prior.paidOn;
+    delete rec.prior;
+    if (item.maintenance) restoreMaintenance(state, item.maintenance, date);
+  }
+  return { xp: afterGain(state, date, xp), gold };
 }
 
 export function setDayType(state, date, type) {
@@ -425,7 +477,7 @@ export function clearToday(state, date) {
   let xp = 0;
   let gold = 0;
   for (const key of Object.keys(day.checks)) {
-    if (isRhythmKey(key)) {
+    if (isRhythmKey(key) || key.startsWith('menu:') || key.startsWith('prep:')) {
       delete day.checks[key];
       continue;
     }
@@ -433,6 +485,13 @@ export function clearToday(state, date) {
       xp += reverseXP(state, date, key);
       gold += reverseGold(state, date, key, key);
       delete day.checks[key];
+    }
+  }
+  for (const item of BIG_CLEANS) {
+    if (state.bigCleans?.[item.id]?.paidOn === date) {
+      const back = toggleBigClean(state, date, item.id, false);
+      xp += -back.xp;
+      gold += -back.gold;
     }
   }
   xp += reverseXP(state, date, 'badday-protocol');

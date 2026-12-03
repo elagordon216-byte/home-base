@@ -24,6 +24,7 @@ export function bucketFor(state, entry) {
   if (key === 'hyperfocus') return 'spirit';
   if (key === 'badday-protocol') return 'spirit';
   if (key === 'focus-bonus') return 'hearth';
+  if (key.startsWith('big:') || key.startsWith('big-bonus:')) return 'hearth';
   if (key.startsWith('quest:')) return 'hearth';
   if (key.startsWith('ef:')) return 'spirit';
   if (key.startsWith('author-time:')) return 'craft';

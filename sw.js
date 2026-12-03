@@ -1,5 +1,5 @@
 /* Home Base service worker. Bump VERSION when shipping a new app shell. */
-const VERSION = '4';
+const VERSION = '5';
 const CACHE = 'home-base-' + VERSION;
 const ASSETS = [
   './',
@@ -27,6 +27,10 @@ const ASSETS = [
   './js/witchy.js',
   './js/dates.js',
   './js/v2-data.js',
+  './js/menu-data.js',
+  './js/menu.js',
+  './js/big-clean.js',
+  './js/planner.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
