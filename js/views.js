@@ -1,6 +1,9 @@
 import { esc, panel, taskButton } from './html.js';
 import { dateShift, fmtDate, fmtTime, isoOf, weekStart, weekday, WEEKDAYS } from './dates.js';
 import { DAY_TYPES, dayNotice, dayTypeName, dayTypeOf, essentialsOn, isHoliday, morningNovelOptional, noWriting, preschoolUnlikely } from './days.js';
+import {
+  danceNotes, HOUSEHOLD_WEIGHTS, isWorkoutDay, phaseBlurb, phaseOf, RECOVERY, sessionFor, stepGoal, WEIGHT_TIPS, WORKOUT_ID, workoutStartOf,
+} from './workouts.js';
 import { BASKET_ROOMS, FOCUS_LABELS, MAIN_CLEAN, TASK_ROOMS, focusRoomIds, roomViews } from './rooms.js';
 import { carriedOn } from './witchy.js';
 import { nowCard } from './now.js';
@@ -325,13 +328,21 @@ function listTasks(state, date, group) {
     </div>`).join('');
     return rows + `<div class="row"><input id="new-${group}" type="text" placeholder="New everyday task"><button type="button" class="small" data-act="add-recurring" data-group="${group}">Add</button></div>`;
   }
-  const rows = (state.lists[group] || []).filter(t => !t.archived || day.checks['task:' + t.id]).map(t => {
+  const rows = (state.lists[group] || []).filter(t => {
+    if (t.archived && !day.checks['task:' + t.id]) return false;
+    if (t.id === WORKOUT_ID && !isWorkoutDay(date)) return false;
+    return true;
+  }).map(t => {
     let sub = group === 'self' ? 'A quick version counts.' : '+' + t.xp + ' XP';
     if (t.id === 'm-preschool' && preschoolUnlikely(day.notes, date)) sub += ' · probably not needed today';
+    if (t.id === WORKOUT_ID && workoutOptional(day, date)) sub = 'Optional today. A quick version counts.';
     const focusPay = t.id === MAIN_CLEAN && !isHoliday(day.notes, date) && focusRoomIds(weekday(date)).length;
     if (focusPay) sub = '1 XP + 1 focus bonus';
-    return taskButton({ kind: 'task', id: t.id, label: tpl(state, t.label), sub, xp: (focusPay ? t.xp + 1 : t.xp) + ' XP', done: !!day.checks['task:' + t.id] });
+    const button = taskButton({ kind: 'task', id: t.id, label: tpl(state, t.label), sub, xp: (focusPay ? t.xp + 1 : t.xp) + ' XP', done: !!day.checks['task:' + t.id] });
+    if (t.id === WORKOUT_ID) return button + workoutRoutineHTML(state, date);
+    return button;
   });
+  if (group === 'self' && weekday(date) === 0) rows.push(recoveryNoteHTML());
   if (group === 'morning') {
     const optional = morningNovelOptional(date);
     rows.unshift(taskButton({
@@ -348,6 +359,58 @@ function listTasks(state, date, group) {
     }
   }
   return `<div class="tasks">${rows.join('')}</div>`;
+}
+
+/** Sick Day, Holiday, Hyperfocus, low energy, and a manual Bad Day still list it, marked optional. */
+function workoutOptional(day, date) {
+  return essentialsOn(day, date);
+}
+
+function recoveryNoteHTML() {
+  return `<div class="card workout-note" data-workout="recovery"><strong>${esc(RECOVERY.name)}</strong><small>${esc(RECOVERY.text)}</small></div>`;
+}
+
+function exerciseHTML(ex) {
+  const was = ex.was ? `<span class="muted">Instead of ${esc(ex.was)}.</span>` : '';
+  const use = ex.use ? `<span class="muted">Use: ${esc(ex.use)}</span>` : '';
+  const how = ex.how ? `<span class="muted">${esc(ex.how)}</span>` : '';
+  return `<li><strong>${esc(ex.name)}</strong> · ${esc(ex.sets)}${was}${use}${how}<span class="muted">Easier: ${esc(ex.easier)}</span><span class="muted">Harder: ${esc(ex.harder)}</span></li>`;
+}
+
+function weightsHTML() {
+  const rows = HOUSEHOLD_WEIGHTS.map(w => `<li><strong>${esc(w.item)}</strong> — ${esc(w.heavy)}. ${esc(w.goodFor)}</li>`).join('');
+  const tips = WEIGHT_TIPS.map(t => `<li>${esc(t)}</li>`).join('');
+  return `<h3>Household weights</h3><ul>${rows}</ul><ul>${tips}</ul>`;
+}
+
+function danceExtraHTML(date, start) {
+  const extra = danceNotes(date, start);
+  if (!extra) return '';
+  if (extra.kind === 'starter') {
+    const songs = extra.songs.map(song => `<li>${esc(song)}</li>`).join('');
+    return `<h3>${esc(extra.title)}</h3><ul>${songs}</ul><p class="muted">${esc(extra.tip)}</p>`;
+  }
+  return `<h3>${esc(extra.title)}</h3><p>${esc(extra.text)}</p>`;
+}
+
+function workoutRoutineHTML(state, date) {
+  const start = workoutStartOf(state);
+  const session = sessionFor(date, start);
+  if (!session || session.kind === 'recovery') return '';
+  const phase = phaseOf(date, start);
+  const warmup = session.warmup ? `<h3>${esc(session.warmup.title)} · ${esc(session.warmup.time)}</h3><p>${esc(session.warmup.text)}</p><p class="muted">Easier: ${esc(session.warmup.easier)} Harder: ${esc(session.warmup.harder)}</p>` : '';
+  const exercises = session.exercises?.length ? `<ol>${session.exercises.map(exerciseHTML).join('')}</ol>` : '';
+  const finish = session.finish ? `<h3>${esc(session.finish.title)} · ${esc(session.finish.time)}</h3><p>${esc(session.finish.text)}</p>` : '';
+  const guidance = session.guidance ? `<p>${esc(session.guidance)}</p>` : '';
+  const note = session.note ? `<p class="muted">${esc(session.note)}</p>` : '';
+  const weights = session.kind === 'strength' ? weightsHTML() : '';
+  const goal = String(stepGoal(date, start)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const open = state.ui?.workoutRoutineOpen ? ' open' : '';
+  return `<details class="card workout-routine"${open} data-phase="${phase}" data-weekday="${weekday(date)}"><summary data-act="workout-routine"><strong>${esc(session.name)}</strong> · ${esc(session.time)}</summary>
+    <p class="muted">A reminder only. It doesn’t add XP or gold.</p>
+    ${note}${guidance}${danceExtraHTML(date, start)}${warmup}${exercises}${finish}${weights}
+    <p class="muted">Steps this month: ${goal}. Posture: chin tucked, shoulders down and back, ribcage stacked over your hips.</p>
+  </details>`;
 }
 
 function listPanel(state, date, g) {
@@ -657,6 +720,15 @@ function logHTML(state, today) {
   </section>`;
 }
 
+function workoutPlanHTML(state, today) {
+  const start = workoutStartOf(state);
+  const phase = phaseOf(state.date || today, start);
+  return `<section class="panel"><h2>Workout plan</h2>
+    <p class="muted">${esc(phaseBlurb(phase))} The day you’re viewing is Phase ${phase}.</p>
+    <label class="field">Workout start date<input id="workoutStart" data-bind="workout-start" type="date" value="${esc(start)}"></label>
+  </section>`;
+}
+
 function planHTML(state, today) {
   const name = esc(priorityName(state));
   const days = [1, 2, 3, 4, 5, 6, 0].map(wd => `<div class="card"><strong>${esc(WEEKDAYS[wd])}</strong><small>${esc(DAY_PLAN[wd])} Cleaning: ${esc(FOCUS_LABELS[wd]) || 'no room focus'}.</small></div>`).join('');
@@ -664,6 +736,7 @@ function planHTML(state, today) {
     <p class="muted">A rhythm, not a contract. Preschool is Monday–Thursday, 7:50 AM–3:20 PM. Tuesday and Sunday are no-writing days. The morning novel is optional those days.</p>
     <div class="tasks">${days}</div>
   </section>
+  ${workoutPlanHTML(state, today)}
   ${planExtrasHTML(state, today)}
   <section class="panel"><h2>Daily rhythm</h2>
     <div class="card"><strong>Morning</strong><small>Get dressed, feed everyone, preschool bag, 7:50 drop-off on school days. Shower, teeth, and hair are on the self-care list. Start with the morning novel when it’s a writing day.</small></div>

@@ -351,6 +351,9 @@ function onChange(e) {
   } else if (bindName === 'week') {
     state.ui.week = el.value;
     draw();
+  } else if (bindName === 'workout-start') {
+    if (isISO(el.value)) state.workoutStart = el.value;
+    finish();
   }
 }
 
@@ -374,6 +377,13 @@ function onClick(e) {
     save();
     draw();
     window.scrollTo({ top: 0 });
+    return;
+  }
+  if (act === 'workout-routine') {
+    e.preventDefault();
+    state.ui.workoutRoutineOpen = !state.ui.workoutRoutineOpen;
+    save();
+    draw();
     return;
   }
   if (act === 'collapse') {
