@@ -266,6 +266,12 @@ p.rotation-line { margin: 0; cursor: default; }
 .quiet-note { background: var(--soft); border-radius: 12px; padding: 10px 12px; }
 details.card summary { cursor: pointer; min-height: 44px; }
 details.card summary strong { display: inline; }
+.workout-routine { margin-top: 0; }
+.workout-routine summary { display: flex; align-items: center; }
+.workout-routine ol, .workout-routine ul { margin: 8px 0 0; padding-left: 1.2rem; }
+.workout-routine li { padding: 6px 0; overflow-wrap: anywhere; }
+.workout-routine li span { display: block; }
+.workout-note small { display: block; color: var(--muted); margin-top: 3px; }
 .hero {
   background: linear-gradient(160deg, #315e4b, #4e7a62);
   color: #fff;

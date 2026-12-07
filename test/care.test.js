@@ -11,7 +11,7 @@ const TODAY = '2026-11-19';
 
 test('self-care rows use the ordinary checklist 1 XP and 1 gold', () => {
   const rows = DEFAULT_LISTS.self;
-  assert.deepEqual(rows.map(([id]) => id), ['s-shower', 's-teeth', 's-hair', 's-face', 's-deodorant', 's-skin']);
+  assert.deepEqual(rows.map(([id]) => id), ['s-shower', 's-teeth', 's-hair', 's-face', 's-deodorant', 's-skin', 's-workout']);
   for (const [, , xp] of rows) assert.equal(xp, 1);
 
   const state = freshState(TODAY);

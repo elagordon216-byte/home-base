@@ -12,6 +12,7 @@ import { levelIndex, totalXP } from './xp.js';
 import { refresh } from './actions.js';
 import { waiveHistoricalBadges } from './badges.js';
 import { normalizePlanner } from './planner.js';
+import { DEFAULT_WORKOUT_START } from './workouts.js';
 
 export const V2_APP = 'home-base-quest-board';
 export const V3_APP = 'home-base';
@@ -67,6 +68,7 @@ export function normalize3(raw, today) {
   else n.badgesWaived = [...new Set(n.badgesWaived.map(String))].sort();
   n.wordsAdded = Math.max(0, num(n.wordsAdded, 0));
   if (!hadBaselines || typeof n.wordBaselines !== 'object' || Array.isArray(n.wordBaselines)) n.wordBaselines = {};
+  if (!isISO(n.workoutStart)) n.workoutStart = DEFAULT_WORKOUT_START;
   normalizePlanner(n, today);
   n.schema = 3;
   n.app = V3_APP;

@@ -3,6 +3,7 @@ import { initialRooms } from './rooms.js';
 import { freshQuests } from './quests.js';
 import { defaultTracker } from './tracker.js';
 import { dateShift } from './dates.js';
+import { DEFAULT_WORKOUT_START } from './workouts.js';
 
 export function defaultLists() {
   const o = {};
@@ -65,5 +66,6 @@ export function shell(today) {
     wordsAdded: 0,
     wordBaselines: {},
     wordLog: [],
+    workoutStart: DEFAULT_WORKOUT_START,
   };
 }

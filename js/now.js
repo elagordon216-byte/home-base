@@ -3,6 +3,7 @@
 import { weekday } from './dates.js';
 import { BADDAY_ITEMS, DEFAULT_LISTS } from './v2-data.js';
 import { dayTypeOf, essentialsOn, morningNovelOptional, noWriting, preschoolUnlikely } from './days.js';
+import { isWorkoutDay, WORKOUT_ID } from './workouts.js';
 import { focusRoomIds } from './rooms.js';
 
 export const TIME = {
@@ -67,6 +68,7 @@ function poolFor(blockId, { wd, dayType, notes, iso, writing }) {
     const ids = ['morning-novel', 'm-dressed', 'm-kids', 'm-breakfast'];
     if (!preschoolUnlikely(notes, iso)) ids.push('m-preschool');
     ids.push('s-shower', 's-teeth', 's-hair', 's-face', 's-deodorant', 's-skin');
+    if (isWorkoutDay(iso)) ids.push(WORKOUT_ID);
     if (morningNovelOptional(iso)) return ids.filter(id => id !== 'morning-novel');
     return ids;
   }
