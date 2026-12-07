@@ -13,10 +13,11 @@ import { statsOf } from './stats.js';
 import { DAY_PLAN, PEN_BY_WEEKDAY, findPen } from './tracker.js';
 import { currentStreak, dayXP, levelProgress, totalXP } from './xp.js';
 import { labelForKey, snapshotFor } from './snapshot.js';
-import { activeSabbatKey, phaseOfDay, sabbatOfDay, sabbatRange, seasonalInfo, upcomingSabbats, moonPhaseFor, nextMoonEvent, PHASE_NAMES, PRINCIPAL, SABBAT_INFO } from './moon.js';
+import { activeSabbatKey, phaseOfDay, sabbatOfDay, seasonalInfo, moonPhaseFor, nextMoonEvent, PHASE_NAMES, PRINCIPAL, SABBAT_INFO } from './moon.js';
 import { priorityName, tpl } from './labels.js';
 import { foodLabel, RHYTHM_FOOD, RHYTHM_WITCH, witchRhythm, WITCH_RHYTHM } from './rhythm.js';
 import { craftHTML, homeBigCleanHTML, homeMenuHTML, planExtrasHTML, sabbatFoodHTML, writeExtrasHTML } from './planner.js';
+import { sabbatScheduleHTML } from './sabbat-menus.js';
 import {
   BADDAY_ITEMS, EF_BONUSES, LIST_GROUPS, TIMER_MILESTONES, levelRewardCatalog, lunarPhaseData,
   projectStages, sabbatData, seasonalCatalog,
@@ -677,14 +678,12 @@ function witchyHTML(state, today) {
     const sab = sabbatOfDay(day, date);
     const data = sabbatData[sab] || sabbatData.samhain;
     const sabChecks = carriedOn(state, date, 'sabbat');
-    const ups = upcomingSabbats(date, 6);
     const options = Object.entries(SABBAT_INFO).map(([id, info]) => `<option value="${id}"${id === sab ? ' selected' : ''}>${info.emoji} ${esc(info.name)}</option>`).join('');
     body = `<label class="field">Sabbat<select id="sabbatPick" data-bind="sabbat">${options}</select></label>
-      <p class="muted">Next: ${esc(SABBAT_INFO[ups[0].key].name)}, ${esc(sabbatRange(ups[0]))}.</p>
       <p class="muted">Once checked, a task stays checked until the next Sabbat, or until you uncheck it. It pays 1 Hearthgold when you check it.</p>
       <div class="notice">${esc(data.title)}</div>
       <div class="tasks">${data.tasks.map(([id, label]) => taskButton({ kind: 'sabbat', id: sab + ':' + id, label, sub: 'Adapt it to your household.', xp: '1 🪙', done: !!sabChecks[sab + ':' + id] })).join('')}</div>
-      <div class="tasks">${ups.map(s => `<div class="card"><strong>${SABBAT_INFO[s.key].emoji} ${esc(SABBAT_INFO[s.key].name)}</strong><small>${esc(sabbatRange(s))}. ${esc(SABBAT_INFO[s.key].desc)}</small></div>`).join('')}</div>
+      ${sabbatScheduleHTML(date)}
       ${sabbatFoodHTML(sab)}`;
   }
   return `<div class="tabs" style="position:static;padding-left:0">${tabs}</div><section class="panel">${body}</section>`;

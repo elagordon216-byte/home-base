@@ -272,6 +272,9 @@ details.card summary strong { display: inline; }
 .workout-routine li { padding: 6px 0; overflow-wrap: anywhere; }
 .workout-routine li span { display: block; }
 .workout-note small { display: block; color: var(--muted); margin-top: 3px; }
+.sabbat-menu p, .sabbat-dinner p { margin: 6px 0; }
+.sabbat-menu ul, .sabbat-menu + ul, details[data-sabbat-preview] ul { margin: 4px 0 8px; padding-left: 1.2rem; }
+details[data-sabbat-preview] summary { cursor: pointer; }
 .hero {
   background: linear-gradient(160deg, #315e4b, #4e7a62);
   color: #fff;
