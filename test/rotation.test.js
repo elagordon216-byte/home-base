@@ -160,5 +160,5 @@ test('Home names the bake on Thursday and the treat on Friday, and Plan highligh
   const ui = readFileSync(new URL('../js/ui.js', import.meta.url), 'utf8');
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
   assert.match(ui, /home-base-v3/);
-  assert.match(sw, /VERSION = '7'/);
+  assert.match(sw, /VERSION = '8'/);
 });

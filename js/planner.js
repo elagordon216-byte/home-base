@@ -13,6 +13,7 @@ import {
   mondayOfMenuWeek, monthlyGroceryItems, setMenuStart, THURSDAY_BAKES, thursdayBake, FRIDAY_TREATS,
   viewedMenuWeek, weeklyGroceryItems, weeksSinceStart, cycleIndex,
 } from './menu.js';
+import { sabbatDinnerHTML, sabbatGroceryHTML } from './sabbat-menus.js';
 import {
   BIG_CLEANS, bigCleansForHome, normalizeBigCleans, setMaintenanceLastDone, setMaintenanceNextDue,
 } from './big-clean.js';
@@ -216,6 +217,21 @@ function cleanRevision(raw) {
   return out;
 }
 
+function cleanSabbatGroceries(raw) {
+  const out = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const [bucket, slot] of Object.entries(raw)) {
+    if (!/^(yule|imbolc|ostara|beltane|litha|lammas|mabon|samhain):\d{4}-\d{2}-\d{2}$/.test(bucket)) continue;
+    if (!slot || typeof slot !== 'object' || Array.isArray(slot)) continue;
+    const next = {};
+    for (const [id, on] of Object.entries(slot)) {
+      if (on && id) next[String(id)] = true;
+    }
+    if (Object.keys(next).length) out[bucket] = next;
+  }
+  return out;
+}
+
 function cleanBudget(raw) {
   const out = {};
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
@@ -236,6 +252,7 @@ export function normalizePlanner(state, today) {
   if (!state.groceries || typeof state.groceries !== 'object' || Array.isArray(state.groceries)) state.groceries = {};
   if (!state.groceries.monthly || typeof state.groceries.monthly !== 'object' || Array.isArray(state.groceries.monthly)) state.groceries.monthly = {};
   if (!state.groceries.weekly || typeof state.groceries.weekly !== 'object' || Array.isArray(state.groceries.weekly)) state.groceries.weekly = {};
+  state.groceries.sabbat = cleanSabbatGroceries(state.groceries.sabbat);
   normalizeBigCleans(state, today);
   state.freezer = cleanList(state.freezer, cleanFreezer);
   state.craftProjects = cleanList(state.craftProjects, cleanCraft);
@@ -328,15 +345,19 @@ export function homeMenuHTML(state, date) {
     ['lunch', 'Lunch', day.lunch, ''],
     ['dinner', 'Dinner', day.dinner, day.kidPlate ? 'Kid plate: ' + day.kidPlate : ''],
   ];
-  const buttons = meals.map(([id, label, text, sub]) => taskButton({
-    kind: 'menu',
-    id,
-    label: label + ': ' + text,
-    sub,
-    xp: '',
-    done: !!state.days?.[date]?.checks?.['menu:' + id],
-    date,
-  })).join('');
+  const dinnerNote = sabbatDinnerHTML(date);
+  const buttons = meals.map(([id, label, text, sub]) => {
+    const button = taskButton({
+      kind: 'menu',
+      id,
+      label: label + ': ' + text,
+      sub,
+      xp: '',
+      done: !!state.days?.[date]?.checks?.['menu:' + id],
+      date,
+    });
+    return id === 'dinner' ? button + dinnerNote : button;
+  }).join('');
   let prep = '';
   if (weekday(date) === 0) {
     const checks = state.days?.[date]?.checks || {};
@@ -475,6 +496,7 @@ function groceryHTML(state, today) {
     <div class="head" style="margin-top:12px"><h3>Week ${viewed} fresh list</h3></div>
     <button type="button" class="secondary small" data-act="clear-grocery" data-period="weekly" data-bucket="${esc(weekKey)}">Clear list</button>
     <div class="tasks">${weeklyRows}</div>
+    ${sabbatGroceryHTML(state, today)}
   </section>`;
 }
 

@@ -298,8 +298,8 @@ test('clearing the day gives a Big clean’s XP and gold back and does not go be
 
 test('the offline cache lists the new modules', () => {
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /VERSION = '7'/);
-  for (const file of ['menu-data.js', 'menu.js', 'big-clean.js', 'planner.js']) {
+  assert.match(sw, /VERSION = '8'/);
+  for (const file of ['menu-data.js', 'menu.js', 'sabbat-menus.js', 'big-clean.js', 'planner.js', 'workouts.js']) {
     assert.match(sw, new RegExp(file));
   }
 });

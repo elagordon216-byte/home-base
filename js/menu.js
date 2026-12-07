@@ -127,6 +127,7 @@ function bag(state) {
   if (!state.groceries || typeof state.groceries !== 'object') state.groceries = {};
   if (!state.groceries.monthly || typeof state.groceries.monthly !== 'object') state.groceries.monthly = {};
   if (!state.groceries.weekly || typeof state.groceries.weekly !== 'object') state.groceries.weekly = {};
+  if (!state.groceries.sabbat || typeof state.groceries.sabbat !== 'object') state.groceries.sabbat = {};
   return state.groceries;
 }
 
@@ -136,7 +137,7 @@ export function groceryChecked(state, period, bucket, id) {
 }
 
 export function toggleGrocery(state, period, bucket, id, on) {
-  if (period !== 'monthly' && period !== 'weekly') return { xp: 0, gold: 0 };
+  if (period !== 'monthly' && period !== 'weekly' && period !== 'sabbat') return { xp: 0, gold: 0 };
   if (!bucket || !id) return { xp: 0, gold: 0 };
   const g = bag(state);
   const slot = g[period][bucket] || (g[period][bucket] = {});
