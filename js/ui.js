@@ -16,6 +16,7 @@ import { groceryChecked, toggleGrocery } from './menu.js';
 import { spanChecked } from './witchy.js';
 import { addCustomQuest, pickQuest } from './quests.js';
 import { snapshotFor } from './snapshot.js';
+import { tapWater } from './water.js';
 
 const KEY = 'home-base-v3';
 let state;
@@ -403,6 +404,11 @@ function onClick(e) {
     if (planned.toast) toast(planned.toast);
     if (planned.draw === false) return;
     finish(planned.result);
+    return;
+  }
+  if (act === 'water') {
+    tapWater(state, selectedDate(), el.dataset.glass);
+    finish();
     return;
   }
   if (act === 'check') return doCheck(el, el.dataset.date || date);
