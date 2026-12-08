@@ -1,4 +1,5 @@
 import { esc, panel, taskButton } from './html.js';
+import { WATER_GLASSES, waterCount } from './water.js';
 import { dateShift, fmtDate, fmtTime, isoOf, weekStart, weekday, WEEKDAYS } from './dates.js';
 import { DAY_TYPES, dayNotice, dayTypeName, dayTypeOf, essentialsOn, isHoliday, morningNovelOptional, noWriting, preschoolUnlikely } from './days.js';
 import {
@@ -414,10 +415,31 @@ function workoutRoutineHTML(state, date) {
   </details>`;
 }
 
+function waterHTML(state, date) {
+  const n = waterCount(state, date);
+  const glasses = [];
+  for (let i = 1; i <= WATER_GLASSES; i++) {
+    const filled = i <= n;
+    glasses.push(`<button type="button" class="glass${filled ? ' filled' : ''}" data-act="water" data-glass="${i}" aria-pressed="${filled ? 'true' : 'false'}" aria-label="Glass ${i} of ${WATER_GLASSES}, ${filled ? 'filled' : 'empty'}"><span class="tumbler" aria-hidden="true"></span></button>`);
+  }
+  const note = n >= WATER_GLASSES ? '<p class="muted water-note">All 8. That’s a full day of water.</p>' : '';
+  return `<div class="water" data-water="${n}">
+    <div class="water-label"><strong>Water</strong><span class="pill">${n} of ${WATER_GLASSES}</span></div>
+    <div class="water-glasses" role="group" aria-label="Water, ${n} of ${WATER_GLASSES}">${glasses.join('')}</div>
+    ${note}
+  </div>`;
+}
+
+/** Shown when the self-care checklist is hidden, so Sick Day still has the glasses. */
+function waterOnlyPanel(state, date) {
+  return panel('🚿 Self-care', waterHTML(state, date), { id: 'list-self', open: openPanel(state, 'list-self') });
+}
+
 function listPanel(state, date, g) {
   const [title, pill] = GROUP_TITLES[g];
   const edit = state.ui.editing === g;
-  return panel(`${title} <button type="button" class="secondary small" data-act="edit-list" data-group="${g}">${edit ? 'Done' : 'Edit'}</button>`, listTasks(state, date, g), { id: 'list-' + g, pill, open: openPanel(state, 'list-' + g) });
+  const body = (g === 'self' ? waterHTML(state, date) : '') + listTasks(state, date, g);
+  return panel(`${title} <button type="button" class="secondary small" data-act="edit-list" data-group="${g}">${edit ? 'Done' : 'Edit'}</button>`, body, { id: 'list-' + g, pill, open: openPanel(state, 'list-' + g) });
 }
 
 /**
@@ -466,6 +488,7 @@ function todayHTML(state, todayReal, minutes) {
   const holiday = type === 'holiday';
   const lists = LIST_GROUPS.filter(g => g !== 'author').map(g => listPanel(state, date, g)).join('');
   const holidayCare = holiday && !showLists ? listPanel(state, date, 'self') : '';
+  const waterOnly = !showLists && !holiday ? waterOnlyPanel(state, date) : '';
   const holidayWitchy = holiday ? holidayWitchyHTML(state, date) : '';
   const baskets = (state.baskets || []).filter(b => !b.archived || day.checks['basket:' + b.id]).map(b => `<div class="task-line">${taskButton({ kind: 'basket', id: b.id, label: b.name, sub: (day.checks['basket:' + b.id] ? 'Emptied and put away' : 'Clean laundry waiting') + ' · +2 XP', xp: '2 XP', done: !!day.checks['basket:' + b.id] })}${b.archived ? '' : `<button type="button" class="icon-btn" data-act="remove-basket" data-id="${esc(b.id)}" aria-label="Remove basket">×</button>`}</div>`).join('');
   const todos = (state.todos || []).filter(t => !t.archived && (!t.done || t.done === date));
@@ -493,6 +516,7 @@ function todayHTML(state, todayReal, minutes) {
       ${essentialsBody}
     </section>
     ${holidayCare}
+    ${waterOnly}
     ${holidayWitchy}
     ${questHTML(state, date)}
     ${panel('⚡ Quick wins', `<p class="muted">One tap each time it happens. Hard starts count.</p><div class="quick">${quick}</div>`, { id: 'quick', open: openPanel(state, 'quick') })}

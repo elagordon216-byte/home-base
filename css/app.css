@@ -272,6 +272,57 @@ details.card summary strong { display: inline; }
 .workout-routine li { padding: 6px 0; overflow-wrap: anywhere; }
 .workout-routine li span { display: block; }
 .workout-note small { display: block; color: var(--muted); margin-top: 3px; }
+.water { display: grid; gap: 8px; margin-bottom: 10px; }
+.water-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.water-label strong { font-size: 1rem; }
+.water-glasses {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(44px, 1fr));
+  gap: 8px;
+}
+.glass {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: #f7faf8;
+  border-radius: 14px;
+  min-height: 52px;
+  min-width: 44px;
+  padding: 10px 4px 8px;
+  display: grid;
+  place-items: center;
+  touch-action: manipulation;
+}
+.glass.filled { background: #e7f4fb; border-color: #b7d4e6; }
+.tumbler {
+  width: 26px;
+  height: 30px;
+  border: 2.5px solid #7ea3bb;
+  border-radius: 3px 3px 9px 9px;
+  position: relative;
+  background: #fff;
+  box-sizing: border-box;
+}
+.tumbler::before {
+  content: "";
+  position: absolute;
+  left: -5px;
+  right: -5px;
+  top: -7px;
+  height: 7px;
+  border: 2.5px solid #7ea3bb;
+  border-radius: 4px;
+  background: #fff;
+  box-sizing: border-box;
+}
+.glass.filled .tumbler {
+  background: linear-gradient(#fff 18%, #7ec4ea 18%);
+  border-color: #3d86b0;
+}
+.glass.filled .tumbler::before { border-color: #3d86b0; }
+.water-note { margin: 0; }
+@media (min-width: 560px) {
+  .water-glasses { grid-template-columns: repeat(8, minmax(44px, 1fr)); }
+}
 .sabbat-menu p, .sabbat-dinner p { margin: 6px 0; }
 .sabbat-menu ul, .sabbat-menu + ul, details[data-sabbat-preview] ul { margin: 4px 0 8px; padding-left: 1.2rem; }
 details[data-sabbat-preview] summary { cursor: pointer; }
