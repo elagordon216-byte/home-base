@@ -2,7 +2,7 @@
 
 import { dateShift, isISO, weekday } from './dates.js';
 import { autoDayType, dayTypeOf, essentialsOn, noWriting } from './days.js';
-import { BADDAY_ITEMS, TIMER_MILESTONES } from './v2-data.js';
+import { BADDAY_ITEMS, NO_XP_IDS, TIMER_MILESTONES } from './v2-data.js';
 import { awardGold, awardXP, maybeStreak, reverseGold, reverseXP, xpEntry } from './xp.js';
 import { focusRoomIds, MAIN_CLEAN } from './rooms.js';
 import {
@@ -41,6 +41,7 @@ export function findListed(state, id) {
 }
 
 function goldForTask(group, id) {
+  if (NO_XP_IDS.has(id)) return 0;
   if (group === 'author' || id === 'morning-novel') return 2;
   return 1;
 }
@@ -52,20 +53,25 @@ export function toggleListed(state, date, id, checked) {
   const key = 'task:' + id;
   const label = tpl(state, task.label);
   const day = ensureDay(state, date);
+  const tracking = NO_XP_IDS.has(id);
   let xp = 0;
   let gold = 0;
   if (checked) {
     day.checks[key] = true;
-    xp += awardXP(state, date, key, task.xp, label, 'task');
-    gold += awardGold(state, date, key, goldForTask(group, id), label);
-    if (id === MAIN_CLEAN && dayTypeOf(day.notes, date) !== 'holiday' && focusRoomIds(weekday(date)).length) {
-      xp += awardXP(state, date, 'focus-bonus', 1, 'Weekday cleaning focus bonus', 'bonus');
+    if (!tracking) {
+      xp += awardXP(state, date, key, task.xp, label, 'task');
+      gold += awardGold(state, date, key, goldForTask(group, id), label);
+      if (id === MAIN_CLEAN && dayTypeOf(day.notes, date) !== 'holiday' && focusRoomIds(weekday(date)).length) {
+        xp += awardXP(state, date, 'focus-bonus', 1, 'Weekday cleaning focus bonus', 'bonus');
+      }
     }
   } else {
     delete day.checks[key];
-    xp -= reverseXP(state, date, key);
-    gold -= reverseGold(state, date, key, label);
-    if (id === MAIN_CLEAN) xp -= reverseXP(state, date, 'focus-bonus');
+    if (!tracking) {
+      xp -= reverseXP(state, date, key);
+      gold -= reverseGold(state, date, key, label);
+      if (id === MAIN_CLEAN) xp -= reverseXP(state, date, 'focus-bonus');
+    }
   }
   xp = afterGain(state, date, xp);
   return { xp, gold };
