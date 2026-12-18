@@ -163,8 +163,13 @@ test('Today on a Holiday is essentials, self-care, and that day’s witchy tasks
   assert.match(html, /Show the full checklist/);
 
   const card = nowCard(state, { iso: THU, minutes: 10 * 60 });
-  assert.equal(card.blockId, 'essentials');
+  assert.equal(card.blockId, 'nonschool-prenap');
+  assert.equal(card.title, 'Pre-nap');
+  assert.equal(card.range, '8 AM–12 PM');
+  assert.equal(card.unconfirmed, false);
+  assert.match(card.note, /Holiday: just the essentials/);
   assert.deepEqual(card.tasks.map(t => t.id), ['bd-kids', 'bd-dishes', 'bd-food']);
+  assert.equal(card.tasks.some(t => t.id === 'h-main-clean' || t.id === 'l-washer' || t.id === 'h-dirty-load'), false);
 
   state.days[THU].showFull = true;
   const full = viewHTML(state, THU, 10 * 60);
@@ -201,6 +206,55 @@ test('Today on a Holiday is essentials, self-care, and that day’s witchy tasks
   const plan = viewHTML(state, THU, 10 * 60);
   assert.doesNotMatch(plan, /Mark today’s cleaning focus noted/);
   assert.match(plan, /no cleaning focus to note/);
+});
+
+test('a Holiday uses non-school hours and still shows only the four essentials', () => {
+  const state = holidayState(THU);
+  const housework = ['h-main-clean', 'h-dirty-load', 'l-washer', 'l-dryer', 'h-lunch', 'h-reset', 'h-dishes', 'h-dinner-prep', 'e-toys', 'l-sort', 'a-open'];
+  const spots = [
+    { minutes: 7 * 60 + 55, blockId: 'morning', title: 'Morning', range: 'until 8 AM' },
+    { minutes: 8 * 60, blockId: 'nonschool-prenap', title: 'Pre-nap', range: '8 AM–12 PM' },
+    { minutes: 12 * 60, blockId: 'nap-writing', title: 'Nap time', range: '12 PM–2 PM' },
+    { minutes: 13 * 60 + 59, blockId: 'nap-writing', title: 'Nap time', range: '12 PM–2 PM' },
+    { minutes: 14 * 60, blockId: 'nonschool-afternoon', title: 'Afternoon', range: '2 PM–5 PM' },
+    { minutes: 16 * 60 + 59, blockId: 'nonschool-afternoon', title: 'Afternoon', range: '2 PM–5 PM' },
+    { minutes: 17 * 60, blockId: 'evening', title: 'Evening', range: '5 PM–8:30 PM' },
+    { minutes: 20 * 60 + 30, blockId: 'author', title: 'Author shift', range: 'after 8:30 PM' },
+  ];
+  for (const spot of spots) {
+    const card = nowCard(state, { iso: THU, minutes: spot.minutes });
+    assert.equal(card.blockId, spot.blockId);
+    assert.equal(card.title, spot.title);
+    assert.equal(card.range, spot.range);
+    assert.equal(card.unconfirmed, false);
+    assert.equal(card.note, 'Holiday: just the essentials. No cleaning or laundry nudge. The full list is still there.');
+    assert.deepEqual(card.tasks.map(t => t.id), ['bd-kids', 'bd-dishes', 'bd-food']);
+    assert.equal(card.tasks.some(t => housework.includes(t.id)), false);
+    assert.equal(card.cleared, false);
+  }
+
+  const friday = holidayState(FRI);
+  const nap = nowCard(friday, { iso: FRI, minutes: 12 * 60 + 15 });
+  assert.equal(nap.title, 'Nap time');
+  assert.equal(nap.tasks.some(t => t.id === 'a-open' || t.id === 'h-main-clean'), false);
+  assert.doesNotMatch(nap.note, /No writing today/);
+
+  state.ui.tab = 'home';
+  const home = viewHTML(state, THU, 10 * 60);
+  assert.match(home, /Now · Pre-nap/);
+  assert.match(home, /8 AM–12 PM/);
+  assert.match(home, /No cleaning or laundry nudge/);
+  assert.doesNotMatch(home, /Unconfirmed hours/);
+  assert.doesNotMatch(home, /data-id="h-main-clean"/);
+  assert.doesNotMatch(home, /data-id="l-washer"/);
+  assert.doesNotMatch(home, /data-id="h-dirty-load"/);
+  assert.doesNotMatch(home, /data-id="l-dryer"/);
+
+  const sick = freshState(THU);
+  sick.days[THU] = { checks: {}, notes: { dayType: 'sick' }, custom: [] };
+  const sickCard = nowCard(sick, { iso: THU, minutes: 10 * 60 });
+  assert.equal(sickCard.blockId, 'essentials');
+  assert.equal(sickCard.range, 'just these');
 });
 
 test('a Holiday in a schema 3 backup round-trips without moving XP or gold', () => {

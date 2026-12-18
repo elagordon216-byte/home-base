@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { freshState, exportBackup, importBackup } from '../js/migrate.js';
 import { toggleListed } from '../js/actions.js';
-import { TIME, WEEKEND_DAYTIME, WEEKEND_DAYTIME_UNCONFIRMED, blockFor, nowCard } from '../js/now.js';
+import { TIME, blockFor, nowCard } from '../js/now.js';
 import { weekday } from '../js/dates.js';
 import { currentStreak, levelNumber, totalXP } from '../js/xp.js';
 import { statsOf } from '../js/stats.js';
@@ -14,6 +14,7 @@ const TUE = '2026-11-17';
 const WED = '2026-11-18';
 const THU = '2026-11-19';
 const FRI = '2026-11-20';
+const SAT = '2026-11-21';
 const SUN = '2026-11-22';
 
 function openIds(state, iso, minutes) {
@@ -33,15 +34,13 @@ function openIds(state, iso, minutes) {
   return { first, ids, cleared: card.cleared };
 }
 
-test('clock boundaries and the unconfirmed weekend daytime block', () => {
+test('clock boundaries for preschool days and non-school days', () => {
   assert.equal(weekday(THU), 4);
   assert.equal(TIME.morningEnd, 7 * 60 + 50);
+  assert.equal(TIME.nonschoolMorningEnd, 8 * 60);
   assert.equal(TIME.preschoolEnd, 15 * 60 + 20);
   assert.equal(TIME.daytimeEnd, 17 * 60);
   assert.equal(TIME.eveningEnd, 20 * 60 + 30);
-  assert.equal(WEEKEND_DAYTIME_UNCONFIRMED, true);
-  assert.equal(WEEKEND_DAYTIME.startMin, 7 * 60 + 50);
-  assert.equal(WEEKEND_DAYTIME.endMin, 17 * 60);
 
   assert.equal(TIME.napStart, 12 * 60);
   assert.equal(TIME.prePickupStart, 14 * 60);
@@ -58,11 +57,13 @@ test('clock boundaries and the unconfirmed weekend daytime block', () => {
   assert.equal(blockFor(17 * 60, { wd: 4, dayType: 'weekday' }), 'evening');
   assert.equal(blockFor(20 * 60 + 29, { wd: 4, dayType: 'weekday' }), 'evening');
   assert.equal(blockFor(20 * 60 + 30, { wd: 4, dayType: 'weekday' }), 'author');
-  assert.equal(blockFor(10 * 60, { wd: 5, dayType: 'break' }), 'weekend-day');
-  assert.equal(blockFor(10 * 60, { wd: 1, dayType: 'break' }), 'weekend-day');
-  assert.equal(blockFor(12 * 60, { wd: 5, dayType: 'weekday' }), 'weekend-day');
-  assert.equal(blockFor(14 * 60, { wd: 0, dayType: 'weekday' }), 'weekend-day');
+  assert.equal(blockFor(7 * 60 + 55, { wd: 5, dayType: 'break' }), 'morning');
+  assert.equal(blockFor(8 * 60, { wd: 5, dayType: 'break' }), 'nonschool-prenap');
+  assert.equal(blockFor(10 * 60, { wd: 1, dayType: 'break' }), 'nonschool-prenap');
+  assert.equal(blockFor(12 * 60, { wd: 5, dayType: 'weekday' }), 'nap-writing');
+  assert.equal(blockFor(14 * 60, { wd: 0, dayType: 'weekday' }), 'nonschool-afternoon');
   assert.equal(blockFor(10 * 60, { wd: 4, dayType: 'weekday' }), 'pre-nap');
+  assert.equal(blockFor(10 * 60, { wd: 4, dayType: 'holiday' }), 'nonschool-prenap');
 });
 
 test('Now card shows the next three tasks, with no morning-novel nudge on Tuesday or Sunday', () => {
@@ -76,12 +77,13 @@ test('Now card shows the next three tasks, with no morning-novel nudge on Tuesda
   assert.equal(tue.tasks[0].id, 'm-dressed');
 
   const sun = nowCard(state, { iso: SUN, minutes: 10 * 60 });
-  assert.equal(sun.blockId, 'weekend-day');
-  assert.equal(sun.unconfirmed, true);
+  assert.equal(sun.blockId, 'nonschool-prenap');
+  assert.equal(sun.unconfirmed, false);
   assert.equal(sun.tasks.some(t => t.id === 'morning-novel'), false);
 
   const friday = nowCard(state, { iso: FRI, minutes: 10 * 60 });
-  assert.equal(friday.blockId, 'weekend-day');
+  assert.equal(friday.blockId, 'nonschool-prenap');
+  assert.equal(friday.unconfirmed, false);
 
   const done = {
     'task:morning-novel': true,
@@ -111,8 +113,16 @@ test('Sick Day and Hyperfocus Now cards are the four essentials', () => {
 
   state.days[THU].notes.dayType = 'holiday';
   const holiday = nowCard(state, { iso: THU, minutes: 12 * 60 + 30 });
-  assert.equal(holiday.blockId, 'essentials');
+  assert.equal(holiday.blockId, 'nap-writing');
+  assert.equal(holiday.title, 'Nap time');
+  assert.equal(holiday.range, '12 PM–2 PM');
   assert.equal(holiday.tasks.some(t => t.id === 'a-open'), false);
+  assert.deepEqual(holiday.tasks.map(t => t.id), ['bd-kids', 'bd-dishes', 'bd-food']);
+
+  assert.equal(sick.title, 'Essentials');
+  assert.equal(sick.range, 'just these');
+  assert.equal(hyper.title, 'Essentials');
+  assert.equal(hyper.range, 'just these');
 });
 
 test('preschool hours split into pre-nap, nap writing, and pre-pickup', () => {
@@ -125,10 +135,10 @@ test('preschool hours split into pre-nap, nap writing, and pre-pickup', () => {
     assert.equal(blockFor(15 * 60 + 19, { wd, dayType: 'weekday' }), 'pre-pickup');
   }
   for (const wd of [0, 5, 6]) {
-    assert.equal(blockFor(12 * 60, { wd, dayType: 'weekday' }), 'weekend-day');
-    assert.equal(blockFor(14 * 60 + 30, { wd, dayType: 'weekday' }), 'weekend-day');
+    assert.equal(blockFor(12 * 60, { wd, dayType: 'weekday' }), 'nap-writing');
+    assert.equal(blockFor(14 * 60 + 30, { wd, dayType: 'weekday' }), 'nonschool-afternoon');
   }
-  assert.equal(blockFor(13 * 60, { wd: 4, dayType: 'break' }), 'weekend-day');
+  assert.equal(blockFor(13 * 60, { wd: 4, dayType: 'break' }), 'nap-writing');
 
   const state = freshState(THU);
   const prenap = openIds(state, THU, 9 * 60);
@@ -168,14 +178,113 @@ test('preschool hours split into pre-nap, nap writing, and pre-pickup', () => {
   assert.equal(prep.ids.find(t => t.id === 'h-dinner-prep').xp, 0);
 
   const friday = nowCard(freshState(FRI), { iso: FRI, minutes: 12 * 60 });
-  assert.equal(friday.blockId, 'weekend-day');
+  assert.equal(friday.blockId, 'nap-writing');
+  assert.equal(friday.unconfirmed, false);
   const sunday = nowCard(freshState(SUN), { iso: SUN, minutes: 14 * 60 });
-  assert.equal(sunday.blockId, 'weekend-day');
+  assert.equal(sunday.blockId, 'nonschool-afternoon');
+  assert.equal(sunday.unconfirmed, false);
 
   const pickup = nowCard(freshState(THU), { iso: THU, minutes: 15 * 60 + 20 });
   assert.equal(pickup.blockId, 'pickup');
   assert.equal(pickup.title, 'After pickup');
   assert.deepEqual(pickup.tasks.map(t => t.id), ['e-toys', 'l-sort', 'e-machines']);
+});
+
+test('non-school days use morning until 8, pre-nap, nap time, and afternoon', () => {
+  const cases = [
+    { wd: 5, dayType: 'break' },
+    { wd: 6, dayType: 'break' },
+    { wd: 0, dayType: 'break' },
+    { wd: 1, dayType: 'break' },
+    { wd: 4, dayType: 'holiday' },
+  ];
+  for (const ctx of cases) {
+    assert.equal(blockFor(7 * 60 + 55, ctx), 'morning');
+    assert.equal(blockFor(8 * 60, ctx), 'nonschool-prenap');
+    assert.equal(blockFor(11 * 60 + 59, ctx), 'nonschool-prenap');
+    assert.equal(blockFor(12 * 60, ctx), 'nap-writing');
+    assert.equal(blockFor(13 * 60 + 59, ctx), 'nap-writing');
+    assert.equal(blockFor(14 * 60, ctx), 'nonschool-afternoon');
+    assert.equal(blockFor(16 * 60 + 59, ctx), 'nonschool-afternoon');
+    assert.equal(blockFor(17 * 60, ctx), 'evening');
+  }
+  assert.equal(blockFor(7 * 60 + 55, { wd: 4, dayType: 'weekday' }), 'pre-nap');
+
+  const friday = openIds(freshState(FRI), FRI, 8 * 60);
+  assert.equal(friday.first.blockId, 'nonschool-prenap');
+  assert.equal(friday.first.title, 'Pre-nap');
+  assert.equal(friday.first.range, '8 AM–12 PM');
+  assert.equal(friday.first.unconfirmed, false);
+  assert.deepEqual(friday.ids.map(t => t.id), ['h-main-clean', 'h-dirty-load', 'l-washer', 'l-dryer', 'h-lunch']);
+  assert.equal(friday.ids.find(t => t.id === 'h-lunch').xp, 0);
+
+  const early = nowCard(freshState(SAT), { iso: SAT, minutes: 7 * 60 + 55 });
+  assert.equal(early.blockId, 'morning');
+  assert.equal(early.title, 'Morning');
+  assert.equal(early.range, 'until 8 AM');
+  assert.equal(early.unconfirmed, false);
+
+  for (const iso of [FRI, SAT]) {
+    const writing = openIds(freshState(iso), iso, 12 * 60 + 30);
+    assert.equal(writing.first.blockId, 'nap-writing');
+    assert.equal(writing.first.title, 'Nap time');
+    assert.equal(writing.first.range, '12 PM–2 PM');
+    assert.equal(writing.first.note, '');
+    assert.equal(writing.first.unconfirmed, false);
+    assert.deepEqual(writing.ids.map(t => t.id), ['a-open', 'a-10', 'a-25', 'a-save']);
+  }
+  for (const iso of [MON, WED, THU]) {
+    const state = freshState(iso);
+    state.days[iso] = { checks: {}, notes: { dayType: 'break' }, custom: [] };
+    const writing = openIds(state, iso, 13 * 60 + 59);
+    assert.equal(writing.first.title, 'Nap time');
+    assert.equal(writing.first.range, '12 PM–2 PM');
+    assert.equal(writing.first.unconfirmed, false);
+    assert.deepEqual(writing.ids.map(t => t.id), ['a-open', 'a-10', 'a-25', 'a-save']);
+  }
+
+  const sunday = nowCard(freshState(SUN), { iso: SUN, minutes: 12 * 60 });
+  assert.equal(sunday.blockId, 'nap-writing');
+  assert.equal(sunday.title, 'Nap time');
+  assert.deepEqual(sunday.tasks, []);
+  assert.equal(sunday.cleared, true);
+  assert.equal(sunday.note, 'No writing today. Rest during nap time counts.');
+  assert.equal(sunday.unconfirmed, false);
+
+  const tueBreak = freshState(TUE);
+  tueBreak.days[TUE] = { checks: {}, notes: { dayType: 'break' }, custom: [] };
+  const tuesday = nowCard(tueBreak, { iso: TUE, minutes: 13 * 60 + 59 });
+  assert.equal(tuesday.blockId, 'nap-writing');
+  assert.equal(tuesday.cleared, true);
+  assert.equal(tuesday.note, 'No writing today. Rest during nap time counts.');
+  assert.equal(blockFor(7 * 60 + 55, { wd: 2, dayType: 'break' }), 'morning');
+  assert.equal(blockFor(8 * 60, { wd: 2, dayType: 'break' }), 'nonschool-prenap');
+
+  const anyway = freshState(SUN);
+  anyway.days[SUN] = { checks: {}, notes: {}, custom: [], authorOverride: true };
+  const writingSunday = openIds(anyway, SUN, 12 * 60 + 10);
+  assert.equal(writingSunday.first.note, '');
+  assert.equal(writingSunday.first.cleared, false);
+  assert.deepEqual(writingSunday.ids.map(t => t.id), ['a-open', 'a-10', 'a-25', 'a-save']);
+
+  const afternoon = openIds(freshState(SAT), SAT, 16 * 60 + 59);
+  assert.equal(afternoon.first.blockId, 'nonschool-afternoon');
+  assert.equal(afternoon.first.title, 'Afternoon');
+  assert.equal(afternoon.first.range, '2 PM–5 PM');
+  assert.equal(afternoon.first.unconfirmed, false);
+  assert.deepEqual(afternoon.ids.map(t => t.id), ['h-reset', 'h-dishes', 'h-dinner-prep', 'e-toys', 'l-sort']);
+  assert.equal(afternoon.ids.find(t => t.id === 'h-dinner-prep').xp, 0);
+
+  const evening = nowCard(freshState(FRI), { iso: FRI, minutes: 17 * 60 });
+  assert.equal(evening.blockId, 'evening');
+  assert.equal(evening.title, 'Evening');
+  assert.equal(evening.range, '5 PM–8:30 PM');
+  assert.deepEqual(evening.tasks.map(t => t.id), ['e-dinner', 'e-kitchen', 'e-toys']);
+
+  const author = nowCard(freshState(SAT), { iso: SAT, minutes: 20 * 60 + 30 });
+  assert.equal(author.blockId, 'author');
+  assert.equal(author.title, 'Author shift');
+  assert.equal(author.unconfirmed, false);
 });
 
 test('lunch and dinner prep pay no XP and no gold', () => {
@@ -290,6 +399,15 @@ test('Plan rhythm names the three preschool blocks, and the checklist shows no X
   assert.match(plan, /Pre-pickup \(2:00–3:20 PM\)/);
   assert.match(plan, /10-minute pickup, kitchen reset, and dinner prep before 3:20 pickup/);
   assert.doesNotMatch(plan, /While they’re at school/);
+  assert.match(plan, /Preschool days/);
+  assert.match(plan, /7:50 drop-off/);
+  assert.match(plan, /3:20 pickup/);
+  assert.match(plan, /Weekends, breaks, and holidays/);
+  assert.match(plan, /Morning \(until 8:00 AM\)/);
+  assert.match(plan, /Pre-nap \(8:00 AM–12:00 PM\)/);
+  assert.match(plan, /Nap time \(12:00–2:00 PM\)/);
+  assert.match(plan, /Afternoon \(2:00–5:00 PM\)/);
+  assert.match(plan, /Dinner at 5:00/);
 
   state.ui.tab = 'today';
   state.days[THU] = { checks: {}, notes: { dayType: 'holiday' }, custom: [], showFull: true };

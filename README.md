@@ -44,7 +44,6 @@ After the first visit, the app works with no signal. When a new version is publi
 ## Still waiting on you
 
 - **Google Drive auto-backup** is a labeled placeholder in Today. It does not sign in and it does not upload. Use Export.
-- **Weekend/Break daytime** on the Now card is one block, 7:50 AM–5:00 PM, until you say otherwise. The card is marked unconfirmed.
 - **Boss battles** are not in this version.
 
 ## Phone-width screens
