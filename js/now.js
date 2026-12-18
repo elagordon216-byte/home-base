@@ -1,4 +1,5 @@
-// Now card (D28, D29). Weekend/Break daytime is explicitly unconfirmed.
+// Now card (D28, D29, D48). Weekend/Break daytime is explicitly unconfirmed.
+// Mon–Thu preschool hours are three blocks: pre-nap, nap-time writing, pre-pickup.
 
 import { weekday } from './dates.js';
 import { BADDAY_ITEMS, DEFAULT_LISTS } from './v2-data.js';
@@ -8,6 +9,8 @@ import { focusRoomIds } from './rooms.js';
 
 export const TIME = {
   morningEnd: 7 * 60 + 50,
+  napStart: 12 * 60,
+  prePickupStart: 14 * 60,
   preschoolEnd: 15 * 60 + 20,
   daytimeEnd: 17 * 60,
   eveningEnd: 20 * 60 + 30,
@@ -49,13 +52,17 @@ export function blockFor(minutes, { wd, dayType }) {
   if (minutes >= TIME.eveningEnd) return 'author';
   if (minutes >= TIME.daytimeEnd) return 'evening';
   if (useWeekendDaytime(wd, dayType)) return 'weekend-day';
-  if (minutes < TIME.preschoolEnd) return 'preschool';
+  if (minutes < TIME.napStart) return 'pre-nap';
+  if (minutes < TIME.prePickupStart) return 'nap-writing';
+  if (minutes < TIME.preschoolEnd) return 'pre-pickup';
   return 'pickup';
 }
 
 const BLOCK_META = {
   morning: { title: 'Morning', range: () => `until ${clock(TIME.morningEnd)}` },
-  preschool: { title: 'Preschool hours', range: () => `${clock(TIME.morningEnd)}–${clock(TIME.preschoolEnd)}` },
+  'pre-nap': { title: 'Pre-nap', range: () => `${clock(TIME.morningEnd)}–${clock(TIME.napStart)}` },
+  'nap-writing': { title: 'Nap time writing block', range: () => `${clock(TIME.napStart)}–${clock(TIME.prePickupStart)}` },
+  'pre-pickup': { title: 'Pre-pickup', range: () => `${clock(TIME.prePickupStart)}–${clock(TIME.preschoolEnd)}` },
   pickup: { title: 'After pickup', range: () => `${clock(TIME.preschoolEnd)}–${clock(TIME.daytimeEnd)}` },
   'weekend-day': { title: 'Daytime', range: () => `${clock(WEEKEND_DAYTIME.startMin)}–${clock(WEEKEND_DAYTIME.endMin)}`, unconfirmed: true },
   evening: { title: 'Evening', range: () => `${clock(TIME.daytimeEnd)}–${clock(TIME.eveningEnd)}` },
@@ -72,7 +79,9 @@ function poolFor(blockId, { wd, dayType, notes, iso, writing }) {
     if (morningNovelOptional(iso)) return ids.filter(id => id !== 'morning-novel');
     return ids;
   }
-  if (blockId === 'preschool') return ['h-dishes', 'h-dirty-load', 'h-main-clean', 'l-washer', 'l-dryer', 'h-reset'];
+  if (blockId === 'pre-nap') return ['h-main-clean', 'h-dirty-load', 'l-washer', 'l-dryer', 'h-lunch'];
+  if (blockId === 'nap-writing') return writing ? ['a-open', 'a-10', 'a-25', 'a-save'] : [];
+  if (blockId === 'pre-pickup') return ['h-reset', 'h-dishes', 'h-dinner-prep'];
   if (blockId === 'pickup') return ['e-toys', 'l-sort', 'e-machines', 'e-prep'];
   if (blockId === 'weekend-day') return ['h-dishes', 'h-dirty-load', 'h-main-clean', 'l-washer', 'h-reset', 'e-toys'];
   if (blockId === 'evening') return ['e-dinner', 'e-kitchen', 'e-toys', 'e-bedtime', 'e-machines'];
@@ -125,6 +134,7 @@ export function nowCard(state, { iso, minutes }) {
   const open = tasks.filter(t => !t.done);
   let note = '';
   if (blockId === 'weekend-day') note = 'Daytime block is a placeholder (7:50 AM–5:00 PM) until you confirm weekend hours.';
+  if (blockId === 'nap-writing' && noWriting(day, iso)) note = 'No writing today. Rest during nap time counts.';
   if (blockId === 'author' && noWriting(day, iso)) note = 'No writing tonight. Rest counts.';
   if (type === 'holiday') note = 'Holiday: just the essentials. No cleaning or laundry nudge. The full list is still there.';
   else if (essentials && type === 'hyperfocus') note = 'Hyperfocus: just the essentials. The rest of the list is still there.';

@@ -3,7 +3,7 @@
 //   { app: 'home-base-quest-board', schema: 2, exportedAt, data: { ...db } }
 
 import { clone, dateShift, isISO, num, todayIso } from './dates.js';
-import { DEFAULT_LISTS, LEGACY_ADMIN, LIST_GROUPS } from './v2-data.js';
+import { DEFAULT_LISTS, LEGACY_ADMIN, LIST_GROUPS, NO_XP_IDS } from './v2-data.js';
 import { defaultBasketObjs, defaultLists, defaultProjects, defaultTodos, shell } from './defaults.js';
 import { normalizeRooms } from './rooms.js';
 import { freshQuests, normalizeQuests } from './quests.js';
@@ -85,6 +85,9 @@ function ensureBuiltInTasks(lists) {
     for (const [id, label, xp] of DEFAULT_LISTS[g]) {
       if (!have.has(id)) lists[g].push({ id, label, xp });
     }
+    for (const t of lists[g]) {
+      if (t && NO_XP_IDS.has(String(t.id))) t.xp = 0;
+    }
   }
 }
 
@@ -122,7 +125,14 @@ function legacyKeyInfo(group, i) {
   }
   const l = DEFAULT_LISTS[group];
   if (!l || !l[i]) return null;
-  return { key: 'task:' + l[i][0], label: l[i][1].replace('{priority}', 'Sophomore Year'), xp: l[i][2], gold: group === 'author' ? 2 : 1 };
+  const id = l[i][0];
+  const tracking = NO_XP_IDS.has(id);
+  return {
+    key: 'task:' + id,
+    label: l[i][1].replace('{priority}', 'Sophomore Year'),
+    xp: tracking ? 0 : l[i][2],
+    gold: tracking ? 0 : (group === 'author' ? 2 : 1),
+  };
 }
 
 function customId(date, i) { return 'c' + String(date).replace(/-/g, '') + '-' + i; }
@@ -200,7 +210,7 @@ export function migrateLegacy(old, today = todayIso()) {
           const t = todoById[info.todo];
           if (t && (!t.done || t.done < date)) t.done = date;
         }
-        log(date, info.key, info.xp, info.label);
+        if (info.xp) log(date, info.key, info.xp, info.label);
       } else if ((m = /^basket:(.+)$/.exec(k))) {
         let b = n.baskets.find(b => b.id === m[1]);
         if (!b) { b = { id: m[1], name: 'Removed basket', archived: true }; n.baskets.push(b); }
@@ -239,7 +249,7 @@ export function migrateLegacy(old, today = todayIso()) {
       let m;
       if ((m = /^task:(morning|home|laundry|admin|author|evening):(\d+)$/.exec(k))) {
         const info = legacyKeyInfo(m[1], +m[2]);
-        if (!info) continue;
+        if (!info || !info.gold) continue;
         nk = info.key;
         amt = info.gold;
       } else if ((m = /^custom:(\d+)$/.exec(k))) nk = 'task:' + customId(date, m[1]);

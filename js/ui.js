@@ -2,7 +2,7 @@ import { todayIso, minutesOf, isISO } from './dates.js';
 import { freshState, importBackup, exportBackup } from './migrate.js';
 import { levelNumber, totalXP, xpEntry } from './xp.js';
 import { essentialsOn } from './days.js';
-import { levelRewardCatalog, seasonalCatalog, EF_BONUSES } from './v2-data.js';
+import { levelRewardCatalog, seasonalCatalog, EF_BONUSES, NO_XP_IDS } from './v2-data.js';
 import { bannerHTML, tabsHTML, viewHTML } from './views.js';
 import {
   addBonus, awardHyperfocusManual, buyGoldItem, claimLevelReward, claimShop,
@@ -315,7 +315,8 @@ function onChange(e) {
     finish();
   } else if (bindName === 'task-xp') {
     const t = (state.lists[el.dataset.group] || []).find(x => x.id === el.dataset.id);
-    if (t) t.xp = Number(el.value);
+    if (t && !NO_XP_IDS.has(t.id)) t.xp = Number(el.value);
+    else if (t) t.xp = 0;
     finish();
   } else if (bindName === 'project-stage') {
     const p = state.authorProjects.find(x => x.id === el.dataset.id);

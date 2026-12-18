@@ -20,7 +20,7 @@ import { foodLabel, RHYTHM_FOOD, RHYTHM_WITCH, witchRhythm, WITCH_RHYTHM } from 
 import { craftHTML, homeBigCleanHTML, homeMenuHTML, planExtrasHTML, sabbatFoodHTML, writeExtrasHTML } from './planner.js';
 import { sabbatScheduleHTML } from './sabbat-menus.js';
 import {
-  BADDAY_ITEMS, EF_BONUSES, LIST_GROUPS, TIMER_MILESTONES, levelRewardCatalog, lunarPhaseData,
+  BADDAY_ITEMS, EF_BONUSES, LIST_GROUPS, NO_XP_IDS, TIMER_MILESTONES, levelRewardCatalog, lunarPhaseData,
   projectStages, sabbatData, seasonalCatalog,
 } from './v2-data.js';
 
@@ -167,10 +167,11 @@ function homeHTML(state, today, minutes) {
     if (holiday && HOLIDAY_SKIP.has(id)) continue;
     const found = findTask(state, id);
     if (!found || found.task.archived) continue;
+    const tracking = NO_XP_IDS.has(id) || !(Number(found.task.xp) > 0);
     tasks.push(taskButton({
       kind: 'task', id, label: tpl(state, found.task.label),
       sub: 'Everyday task. It does not move the room.',
-      xp: found.task.xp + ' XP', done: checked(state, today, 'task:' + id),
+      xp: tracking ? '' : found.task.xp + ' XP', done: checked(state, today, 'task:' + id),
     }));
   }
   for (const b of state.baskets || []) {
@@ -323,11 +324,17 @@ function characterHTML(state, today, compact) {
 function listTasks(state, date, group) {
   const day = state.days[date] || { checks: {}, custom: [], notes: {} };
   if (state.ui.editing === group) {
-    const rows = (state.lists[group] || []).filter(t => !t.archived).map(t => `<div class="task-line">
+    const rows = (state.lists[group] || []).filter(t => !t.archived).map(t => {
+      const tracking = NO_XP_IDS.has(t.id);
+      const xpControl = tracking
+        ? '<span class="pill">no XP</span>'
+        : `<select data-bind="task-xp" data-group="${group}" data-id="${esc(t.id)}" aria-label="XP">${[1, 2, 3, 5].map(n => `<option value="${n}"${n === t.xp ? ' selected' : ''}>${n} XP</option>`).join('')}</select>`;
+      return `<div class="task-line">
       <input data-bind="task-label" data-group="${group}" data-id="${esc(t.id)}" type="text" value="${esc(t.label)}" aria-label="Task name">
-      <select data-bind="task-xp" data-group="${group}" data-id="${esc(t.id)}" aria-label="XP">${[1, 2, 3, 5].map(n => `<option value="${n}"${n === t.xp ? ' selected' : ''}>${n} XP</option>`).join('')}</select>
+      ${xpControl}
       <button type="button" class="icon-btn" data-act="archive-task" data-group="${group}" data-id="${esc(t.id)}" aria-label="Remove">×</button>
-    </div>`).join('');
+    </div>`;
+    }).join('');
     return rows + `<div class="row"><input id="new-${group}" type="text" placeholder="New everyday task"><button type="button" class="small" data-act="add-recurring" data-group="${group}">Add</button></div>`;
   }
   const rows = (state.lists[group] || []).filter(t => {
@@ -335,12 +342,13 @@ function listTasks(state, date, group) {
     if (t.id === WORKOUT_ID && !isWorkoutDay(date)) return false;
     return true;
   }).map(t => {
-    let sub = group === 'self' ? 'A quick version counts.' : '+' + t.xp + ' XP';
-    if (t.id === 'm-preschool' && preschoolUnlikely(day.notes, date)) sub += ' · probably not needed today';
-    if (t.id === WORKOUT_ID && workoutOptional(day, date)) sub = 'Optional today. A quick version counts.';
-    const focusPay = t.id === MAIN_CLEAN && !isHoliday(day.notes, date) && focusRoomIds(weekday(date)).length;
+    const tracking = NO_XP_IDS.has(t.id);
+    let sub = tracking ? 'no XP' : (group === 'self' ? 'A quick version counts.' : '+' + t.xp + ' XP');
+    if (!tracking && t.id === 'm-preschool' && preschoolUnlikely(day.notes, date)) sub += ' · probably not needed today';
+    if (!tracking && t.id === WORKOUT_ID && workoutOptional(day, date)) sub = 'Optional today. A quick version counts.';
+    const focusPay = !tracking && t.id === MAIN_CLEAN && !isHoliday(day.notes, date) && focusRoomIds(weekday(date)).length;
     if (focusPay) sub = '1 XP + 1 focus bonus';
-    const button = taskButton({ kind: 'task', id: t.id, label: tpl(state, t.label), sub, xp: (focusPay ? t.xp + 1 : t.xp) + ' XP', done: !!day.checks['task:' + t.id] });
+    const button = taskButton({ kind: 'task', id: t.id, label: tpl(state, t.label), sub, xp: tracking ? '' : (focusPay ? t.xp + 1 : t.xp) + ' XP', done: !!day.checks['task:' + t.id] });
     if (t.id === WORKOUT_ID) return button + workoutRoutineHTML(state, date);
     return button;
   });
@@ -763,7 +771,9 @@ function planHTML(state, today) {
   ${planExtrasHTML(state, today)}
   <section class="panel"><h2>Daily rhythm</h2>
     <div class="card"><strong>Morning</strong><small>Get dressed, feed everyone, preschool bag, 7:50 drop-off on school days. Shower, teeth, and hair are on the self-care list. Start with the morning novel when it’s a writing day.</small></div>
-    <div class="card"><strong>While they’re at school</strong><small>Short housework with the 1-year-old nearby. Don’t count on a nap for a long project.</small></div>
+    <div class="card"><strong>Pre-nap (7:50 AM–12:00 PM)</strong><small>Cleaning, laundry, and lunch with the 1-year-old nearby.</small></div>
+    <div class="card"><strong>Nap time writing block (12:00–2:00 PM)</strong><small>Focused writing block during nap time (rest on Tuesdays).</small></div>
+    <div class="card"><strong>Pre-pickup (2:00–3:20 PM)</strong><small>10-minute pickup, kitchen reset, and dinner prep before 3:20 pickup.</small></div>
     <div class="card"><strong>3:20 pickup</strong><small>Snack, connection, then dinner around 5:00.</small></div>
     <div class="card"><strong>Evening</strong><small>Kids in bed around 8:30. Bedtime outranks housework.</small></div>
     <div class="card"><strong>After 8:30</strong><small>Author shift, except Tuesday and Sunday. Today’s pen name first, and ${name} stays the novel until you say it’s finished.</small></div>
