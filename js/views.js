@@ -770,6 +770,9 @@ function planHTML(state, today) {
   ${workoutPlanHTML(state, today)}
   ${planExtrasHTML(state, today)}
   <section class="panel"><h2>Daily rhythm</h2>
+    <p class="muted">Two clocks. Preschool days follow drop-off and pickup. Weekends, breaks, and holidays start later and stay home through the afternoon.</p>
+    <h3>Preschool days</h3>
+    <p class="muted">Monday–Thursday, when preschool is in session.</p>
     <div class="card"><strong>Morning</strong><small>Get dressed, feed everyone, preschool bag, 7:50 drop-off on school days. Shower, teeth, and hair are on the self-care list. Start with the morning novel when it’s a writing day.</small></div>
     <div class="card"><strong>Pre-nap (7:50 AM–12:00 PM)</strong><small>Cleaning, laundry, and lunch with the 1-year-old nearby.</small></div>
     <div class="card"><strong>Nap time writing block (12:00–2:00 PM)</strong><small>Focused writing block during nap time (rest on Tuesdays).</small></div>
@@ -777,6 +780,14 @@ function planHTML(state, today) {
     <div class="card"><strong>3:20 pickup</strong><small>Snack, connection, then dinner around 5:00.</small></div>
     <div class="card"><strong>Evening</strong><small>Kids in bed around 8:30. Bedtime outranks housework.</small></div>
     <div class="card"><strong>After 8:30</strong><small>Author shift, except Tuesday and Sunday. Today’s pen name first, and ${name} stays the novel until you say it’s finished.</small></div>
+    <h3>Weekends, breaks, and holidays</h3>
+    <p class="muted">Friday–Sunday, break days, and holidays. No preschool run. Dinner is at 5:00.</p>
+    <div class="card"><strong>Morning (until 8:00 AM)</strong><small>Get dressed and feed everyone. No 7:50 drop-off. Start with the morning novel when it’s a writing day.</small></div>
+    <div class="card"><strong>Pre-nap (8:00 AM–12:00 PM)</strong><small>Cleaning, laundry, and lunch, the same pre-nap work as a school day, with the later start.</small></div>
+    <div class="card"><strong>Nap time (12:00–2:00 PM)</strong><small>Writing on Friday, Saturday, and Monday, Wednesday, or Thursday break days. Sunday and Tuesday are rest unless you turn writing on.</small></div>
+    <div class="card"><strong>Afternoon (2:00–5:00 PM)</strong><small>A short reset, dishes, dinner prep, toy pickup, and sorting laundry.</small></div>
+    <div class="card"><strong>Evening (5:00–8:30 PM)</strong><small>Dinner at 5:00, then the evening through kids’ bedtime. Bedtime outranks housework.</small></div>
+    <div class="card"><strong>After 8:30</strong><small>Author shift, except Sunday and Tuesday. Today’s pen name first, and ${name} stays the novel until you say it’s finished.</small></div>
   </section>
   <section class="panel"><h2>Laundry</h2>
     <p>The mountain is clean laundry waiting to be put away. Dirty laundry is a separate stream. “Emptied” means folded and fully put away. Partial progress still counts as effort, and the named basket task is the one worth 2 XP.</p>

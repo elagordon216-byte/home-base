@@ -202,7 +202,7 @@ test('an old backup without water restores', () => {
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
   const css = readFileSync(new URL('../css/app.css', import.meta.url), 'utf8');
   assert.match(ui, /home-base-v3/);
-  assert.match(sw, /VERSION = '10'/);
+  assert.match(sw, /VERSION = '11'/);
   assert.match(sw, /water\.js/);
   assert.match(css, /\.glass \{[^}]*min-height: 52px/);
   assert.match(css, /\.glass \{[^}]*min-width: 44px/);
