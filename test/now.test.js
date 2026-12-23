@@ -149,25 +149,24 @@ test('preschool hours split into pre-nap, nap writing, and pre-pickup', () => {
   assert.equal(prenap.ids.find(t => t.id === 'h-lunch').xp, 0);
   assert.equal(prenap.cleared, true);
 
-  for (const iso of [MON, WED, THU]) {
+  for (const iso of [MON, TUE, WED, THU]) {
     const writing = openIds(freshState(iso), iso, 12 * 60 + 30);
     assert.equal(writing.first.blockId, 'nap-writing');
     assert.equal(writing.first.title, 'Nap time writing block');
     assert.equal(writing.first.range, '12 PM–2 PM');
-    assert.equal(writing.first.note, '');
+    assert.match(writing.first.note, /^Naptime: /);
     assert.deepEqual(writing.ids.map(t => t.id), ['a-open', 'a-10', 'a-25', 'a-save']);
   }
 
-  const rest = nowCard(freshState(TUE), { iso: TUE, minutes: 12 * 60 + 15 });
-  assert.equal(rest.blockId, 'nap-writing');
-  assert.deepEqual(rest.tasks, []);
-  assert.equal(rest.cleared, true);
-  assert.equal(rest.note, 'No writing today. Rest during nap time counts.');
+  const tuesdayNap = nowCard(freshState(TUE), { iso: TUE, minutes: 12 * 60 + 15 });
+  assert.equal(tuesdayNap.blockId, 'nap-writing');
+  assert.deepEqual(tuesdayNap.tasks.map(t => t.id), ['a-open', 'a-10', 'a-25']);
+  assert.equal(tuesdayNap.note, 'Naptime: Draft current novel');
 
   const anyway = freshState(TUE);
   anyway.days[TUE] = { checks: {}, notes: {}, custom: [], authorOverride: true };
   const writingTuesday = openIds(anyway, TUE, 13 * 60);
-  assert.equal(writingTuesday.first.note, '');
+  assert.equal(writingTuesday.first.note, 'Naptime: Draft current novel');
   assert.deepEqual(writingTuesday.ids.map(t => t.id), ['a-open', 'a-10', 'a-25', 'a-save']);
 
   const prep = openIds(freshState(THU), THU, 14 * 60 + 10);
@@ -229,11 +228,11 @@ test('non-school days use morning until 8, pre-nap, nap time, and afternoon', ()
     assert.equal(writing.first.blockId, 'nap-writing');
     assert.equal(writing.first.title, 'Nap time');
     assert.equal(writing.first.range, '12 PM–2 PM');
-    assert.equal(writing.first.note, '');
+    assert.match(writing.first.note, /^Naptime: /);
     assert.equal(writing.first.unconfirmed, false);
     assert.deepEqual(writing.ids.map(t => t.id), ['a-open', 'a-10', 'a-25', 'a-save']);
   }
-  for (const iso of [MON, WED, THU]) {
+  for (const iso of [MON, TUE, WED, THU]) {
     const state = freshState(iso);
     state.days[iso] = { checks: {}, notes: { dayType: 'break' }, custom: [] };
     const writing = openIds(state, iso, 13 * 60 + 59);
@@ -255,15 +254,15 @@ test('non-school days use morning until 8, pre-nap, nap time, and afternoon', ()
   tueBreak.days[TUE] = { checks: {}, notes: { dayType: 'break' }, custom: [] };
   const tuesday = nowCard(tueBreak, { iso: TUE, minutes: 13 * 60 + 59 });
   assert.equal(tuesday.blockId, 'nap-writing');
-  assert.equal(tuesday.cleared, true);
-  assert.equal(tuesday.note, 'No writing today. Rest during nap time counts.');
+  assert.deepEqual(tuesday.tasks.map(t => t.id), ['a-open', 'a-10', 'a-25']);
+  assert.equal(tuesday.note, 'Naptime: Draft current novel');
   assert.equal(blockFor(7 * 60 + 55, { wd: 2, dayType: 'break' }), 'morning');
   assert.equal(blockFor(8 * 60, { wd: 2, dayType: 'break' }), 'nonschool-prenap');
 
   const anyway = freshState(SUN);
   anyway.days[SUN] = { checks: {}, notes: {}, custom: [], authorOverride: true };
   const writingSunday = openIds(anyway, SUN, 12 * 60 + 10);
-  assert.equal(writingSunday.first.note, '');
+  assert.equal(writingSunday.first.note, 'Naptime: Off');
   assert.equal(writingSunday.first.cleared, false);
   assert.deepEqual(writingSunday.ids.map(t => t.id), ['a-open', 'a-10', 'a-25', 'a-save']);
 
@@ -285,6 +284,17 @@ test('non-school days use morning until 8, pre-nap, nap time, and afternoon', ()
   assert.equal(author.blockId, 'author');
   assert.equal(author.title, 'Author shift');
   assert.equal(author.unconfirmed, false);
+  assert.equal(author.note, 'Evening: Editing / Revising / Fanfiction');
+
+  const tueEvening = nowCard(freshState(TUE), { iso: TUE, minutes: 20 * 60 + 30 });
+  assert.equal(tueEvening.blockId, 'author');
+  assert.deepEqual(tueEvening.tasks.map(t => t.id), ['e-shutdown']);
+  assert.equal(tueEvening.note, 'No writing tonight. Rest counts.');
+
+  const sunEvening = nowCard(freshState(SUN), { iso: SUN, minutes: 20 * 60 + 30 });
+  assert.equal(sunEvening.blockId, 'author');
+  assert.deepEqual(sunEvening.tasks.map(t => t.id), ['e-shutdown']);
+  assert.equal(sunEvening.note, 'No writing tonight. Rest counts.');
 });
 
 test('lunch and dinner prep pay no XP and no gold', () => {
@@ -395,7 +405,22 @@ test('Plan rhythm names the three preschool blocks, and the checklist shows no X
   assert.match(plan, /Pre-nap \(7:50 AM–12:00 PM\)/);
   assert.match(plan, /Cleaning, laundry, and lunch with the 1-year-old nearby/);
   assert.match(plan, /Nap time writing block \(12:00–2:00 PM\)/);
-  assert.match(plan, /Focused writing block during nap time \(rest on Tuesdays\)/);
+  assert.match(plan, /Focused writing block during nap time, including Tuesday/);
+  assert.match(plan, /data-week-day="1"/);
+  assert.match(plan, /Moon · Máni · Home, nourishment, family, care, reflection · Silver/);
+  assert.match(plan, /Personal practice: Rest and recharge; possible bath with moon water/);
+  assert.match(plan, /Kitchen: Meal Prep/);
+  assert.match(plan, /Cleaning: Bedrooms/);
+  assert.match(plan, /Garden: Water/);
+  assert.match(plan, /Creative: Lunar cloths/);
+  assert.match(plan, /Naptime: Lyra Ashmere Ream · Evening: Draft current novel/);
+  assert.match(plan, /Monthly \/ quarterly \/ annual: Bedroom cleaning tasks/);
+  assert.match(plan, /Mars · Týr · Action, discipline, maintenance, courage · Red/);
+  assert.match(plan, /Naptime: Draft current novel · Evening: Off \(D&amp;D\)/);
+  assert.match(plan, /Cleaning: Whole house; focus on public areas and porch \/ doorways/);
+  assert.match(plan, /Cleaning: Whole-house reset; focus on pantry and fridge/);
+  assert.match(plan, /Cleaning: Light reset/);
+  assert.match(plan, /Sun · Sól · Vitality, renewal, family, planning · Gold/);
   assert.match(plan, /Pre-pickup \(2:00–3:20 PM\)/);
   assert.match(plan, /10-minute pickup, kitchen reset, and dinner prep before 3:20 pickup/);
   assert.doesNotMatch(plan, /While they’re at school/);

@@ -362,7 +362,7 @@ export function homeMenuHTML(state, date) {
   if (weekday(date) === 0) {
     const checks = state.days?.[date]?.checks || {};
     prep = `<h3>Sunday prep</h3>
-      <p class="muted">About two hours, if you want it. The “light meal prep” line above stays as it is. These checks pay nothing.</p>
+      <p class="muted">About two hours, if you want it. The “Meal Prep” line above stays as it is. These checks pay nothing.</p>
       <div class="tasks">${SUNDAY_PREP.map(([id, label]) => taskButton({
         kind: 'prep', id, label, sub: 'Optional.', xp: '', done: !!checks['prep:' + id], date,
       })).join('')}</div>
@@ -440,7 +440,7 @@ function menuPlanHTML(state, today) {
   const prepChecks = state.days?.[sunday]?.checks || {};
   const days = block.days.map(day => {
     const sundayBit = day.weekday === 'Sun' ? `<h3>Sunday prep · about 2 hours</h3>
-      <p class="muted">Shown with this Sunday (${esc(fmtDate(sunday))}). Checks pay nothing. The everyday “light meal prep” line is unchanged.</p>
+      <p class="muted">Shown with this Sunday (${esc(fmtDate(sunday))}). Checks pay nothing. The everyday “Meal Prep” line is unchanged.</p>
       <ol class="muted">${SUNDAY_FLOW.map(([at, text]) => `<li><strong>${esc(at)}</strong> ${esc(text)}</li>`).join('')}</ol>
       <div class="tasks">${SUNDAY_PREP.map(([id, label]) => taskButton({
         kind: 'prep', id, label, sub: 'Optional.', xp: '', done: !!prepChecks['prep:' + id], date: sunday,
@@ -543,7 +543,7 @@ function bigPlanHTML(state, today) {
     const items = BIG_CLEANS.filter(item => item.cadence === cadence);
     const rows = items.map(item => {
       const rec = state.bigCleans?.[item.id] || {};
-      const where = item.planOnly ? 'Plan list only' : (item.house ? 'Friday · whole house' : 'Focus day');
+      const where = item.planOnly ? 'Plan list only · Wednesday' : (item.house ? 'Thursday · whole house' : 'Focus day');
       return taskButton({
         kind: 'big',
         id: item.id,

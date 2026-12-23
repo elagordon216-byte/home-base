@@ -22,22 +22,22 @@ export const MAX_LEVEL = 4;
 
 export const FOCUS_ROOMS = {
   0: [],
-  1: ['bath'],
+  1: ['mine', 'kids'],
   2: ['kitchen'],
-  3: ['mine', 'kids'],
-  4: ['living'],
-  5: ['mine', 'kids', 'living', 'kitchen', 'laundry', 'bath'],
-  6: [],
+  3: ['living'],
+  4: ['mine', 'kids', 'living', 'kitchen', 'laundry', 'bath'],
+  5: ['bath', 'laundry', 'mine', 'kids'],
+  6: ['mine', 'kids', 'living', 'kitchen', 'laundry', 'bath'],
 };
 
 export const FOCUS_LABELS = [
-  'Minimum maintenance + meal prep',
-  'Bathrooms + batch cooking',
-  'Kitchen + floors',
+  'Light reset',
   'Bedrooms',
-  'Living areas + baking',
-  'Whole-house reset + treat',
-  'Family maintenance',
+  'Kitchen / Dining',
+  'Living Room / Desk',
+  'Whole house · public areas and porch / doorways',
+  'Bathrooms / Laundry / Bedrooms',
+  'Whole-house reset · pantry and fridge',
 ];
 
 /** Tasks that live in a room. They do not move its level. Main cleaning does, on a focus day. */
@@ -111,7 +111,7 @@ export function normalizeRooms(rooms) {
   return out;
 }
 
-/** Latest weekday this room is on the cleaning focus list. Friday for every room. */
+/** Latest weekday this room is on the cleaning focus list. Saturday for every room. */
 export function lastFocusWeekday(roomId) {
   let last = -1;
   for (let wd = 0; wd <= 6; wd++) {

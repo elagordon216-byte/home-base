@@ -250,6 +250,7 @@ textarea { min-height: 88px; }
 }
 .card strong { display: block; }
 .card small { display: block; color: var(--muted); margin-top: 3px; }
+.week-day small { overflow-wrap: anywhere; }
 .menu-day p { margin: 4px 0; }
 p.rotation-line { margin: 0; cursor: default; }
 .rotations { display: grid; gap: 12px; margin-top: 10px; }

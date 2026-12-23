@@ -6,9 +6,10 @@
 
 import { weekday } from './dates.js';
 import { BADDAY_ITEMS, DEFAULT_LISTS } from './v2-data.js';
-import { dayTypeOf, essentialsOn, morningNovelOptional, noWriting, preschoolUnlikely } from './days.js';
+import { dayTypeOf, essentialsOn, morningNovelOptional, noNapWriting, noWriting, preschoolUnlikely } from './days.js';
 import { isWorkoutDay, WORKOUT_ID } from './workouts.js';
 import { focusRoomIds } from './rooms.js';
+import { weekdayPlan } from './rhythm.js';
 
 export const TIME = {
   morningEnd: 7 * 60 + 50,
@@ -139,9 +140,12 @@ export function nowCard(state, { iso, minutes }) {
   const holiday = type === 'holiday';
   const blockId = (!holiday && essentials) ? 'essentials' : blockFor(minutes, { wd, dayType: type });
   const meta = describeBlock(blockId, { wd, dayType: type });
+  const napWriting = !noNapWriting(day, iso);
+  const eveningWriting = !noWriting(day, iso);
+  const writing = blockId === 'nap-writing' ? napWriting : eveningWriting;
   const ids = (holiday || blockId === 'essentials')
     ? BADDAY_ITEMS.map(([id]) => id)
-    : poolFor(blockId, { wd, dayType: type, notes, iso, writing: !noWriting(day, iso) });
+    : poolFor(blockId, { wd, dayType: type, notes, iso, writing });
   const tasks = ids.map(id => {
     const info = taskMeta(state, id, wd);
     const done = !!checks[info.key];
@@ -152,8 +156,10 @@ export function nowCard(state, { iso, minutes }) {
   if (holiday) note = 'Holiday: just the essentials. No cleaning or laundry nudge. The full list is still there.';
   else if (essentials && type === 'hyperfocus') note = 'Hyperfocus: just the essentials. The rest of the list is still there.';
   else if (essentials && type === 'sick') note = 'Sick day: just the essentials. Survival counts.';
-  else if (blockId === 'nap-writing' && noWriting(day, iso)) note = 'No writing today. Rest during nap time counts.';
+  else if (blockId === 'nap-writing' && noNapWriting(day, iso)) note = 'No writing today. Rest during nap time counts.';
   else if (blockId === 'author' && noWriting(day, iso)) note = 'No writing tonight. Rest counts.';
+  else if (blockId === 'nap-writing' && napWriting) note = 'Naptime: ' + (weekdayPlan(wd)?.naptime || '');
+  else if (blockId === 'author' && eveningWriting) note = 'Evening: ' + (weekdayPlan(wd)?.evening || '');
   else if (morningNovelOptional(iso) && blockId === 'morning') note = 'Morning novel is optional today. No nudge if you skip it.';
   return {
     blockId,

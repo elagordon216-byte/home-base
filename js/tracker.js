@@ -155,25 +155,25 @@ export function defaultTracker() {
   ];
 }
 
-/** Weekday (0 Sunday) → pen name id. Tuesday, Saturday, and Sunday have none. */
+/** Weekday (0 Sunday) → evening pen name id. Only Friday evening is a pen name. */
 export const PEN_BY_WEEKDAY = {
   0: null,
-  1: 'ela-gordon',
+  1: null,
   2: null,
-  3: 'raegan-fox',
-  4: 'lyra-ashmere',
-  5: 'gameplay-han',
+  3: null,
+  4: null,
+  5: 'raegan-fox',
   6: null,
 };
 
 export const DAY_PLAN = {
-  0: 'Sunday — low/no work. No writing.',
-  1: 'Monday — Ela Gordon.',
-  2: 'Tuesday — no writing.',
-  3: 'Wednesday — Raegan Fox.',
-  4: 'Thursday — Lyra Ashmere.',
-  5: 'Friday — Gameplay and Han.',
-  6: 'Saturday — low/no work.',
+  0: 'Sunday — Naptime: Off · Evening: Off.',
+  1: 'Monday — Naptime: Lyra Ashmere Ream · Evening: Draft current novel.',
+  2: 'Tuesday — Naptime: Draft current novel · Evening: Off (D&D).',
+  3: 'Wednesday — Naptime: Ela Gordon Ream · Evening: Check Ream pages and social media.',
+  4: 'Thursday — Naptime: Admin tasks · Evening: Admin tasks.',
+  5: 'Friday — Naptime: Raegan Fox Ream · Evening: Raegan Fox Ream.',
+  6: 'Saturday — Naptime: Editing / Revising / Fanfiction · Evening: Editing / Revising / Fanfiction.',
 };
 
 export function penForWeekday(wd) {

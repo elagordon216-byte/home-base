@@ -1,7 +1,7 @@
 import { esc, panel, taskButton } from './html.js';
 import { WATER_GLASSES, waterCount } from './water.js';
 import { dateShift, fmtDate, fmtTime, isoOf, weekStart, weekday, WEEKDAYS } from './dates.js';
-import { DAY_TYPES, dayNotice, dayTypeName, dayTypeOf, essentialsOn, isHoliday, morningNovelOptional, noWriting, preschoolUnlikely } from './days.js';
+import { DAY_TYPES, dayNotice, dayTypeName, dayTypeOf, essentialsOn, isHoliday, morningNovelOptional, noWriting, noWriteTab, preschoolUnlikely } from './days.js';
 import {
   danceNotes, HOUSEHOLD_WEIGHTS, isWorkoutDay, phaseBlurb, phaseOf, RECOVERY, sessionFor, stepGoal, WEIGHT_TIPS, WORKOUT_ID, workoutStartOf,
 } from './workouts.js';
@@ -16,7 +16,7 @@ import { currentStreak, dayXP, levelProgress, totalXP } from './xp.js';
 import { labelForKey, snapshotFor } from './snapshot.js';
 import { activeSabbatKey, phaseOfDay, sabbatOfDay, seasonalInfo, moonPhaseFor, nextMoonEvent, PHASE_NAMES, PRINCIPAL, SABBAT_INFO } from './moon.js';
 import { priorityName, tpl } from './labels.js';
-import { foodLabel, RHYTHM_FOOD, RHYTHM_WITCH, witchRhythm, WITCH_RHYTHM } from './rhythm.js';
+import { authorFocusLine, foodLabel, RHYTHM_FOOD, RHYTHM_WITCH, weekdayPlan, witchLine, witchRhythm, WITCH_RHYTHM } from './rhythm.js';
 import { craftHTML, homeBigCleanHTML, homeMenuHTML, planExtrasHTML, sabbatFoodHTML, writeExtrasHTML } from './planner.js';
 import { sabbatScheduleHTML } from './sabbat-menus.js';
 import {
@@ -147,7 +147,7 @@ function rhythmHTML(state, date) {
     <p class="muted">Today’s line from the weekly schedule. These reset with the date. Checking them doesn’t pay XP or Hearthgold.</p>
     <div class="tasks">
       ${taskButton({ kind: 'rhythm', id: 'food', label: food, sub: 'Kitchen and food. Not the cleaning focus.', xp: '', done: foodDone, date })}
-      ${taskButton({ kind: 'rhythm', id: 'witch', label: witch.name, sub: witch.prompt, xp: '', done: witchDone, date })}
+      ${taskButton({ kind: 'rhythm', id: 'witch', label: witch.name, sub: witchLine(witch) + (witch.prompt && witch.prompt !== witch.name ? ' · ' + witch.prompt : ''), xp: '', done: witchDone, date })}
     </div>
     ${homeMenuHTML(state, date)}
   </section>`;
@@ -185,7 +185,7 @@ function homeHTML(state, today, minutes) {
       xp: '2 XP', done: checked(state, today, 'basket:' + b.id),
     }));
   }
-  if (!tasks.length && room.id === 'bath') tasks.push('<p class="muted">No everyday task lives here. It moves up when the main clean is done on Monday, or on the Friday whole-house reset.</p>');
+  if (!tasks.length && room.id === 'bath') tasks.push('<p class="muted">No everyday task lives here. It moves up when the main clean is done on Friday, on Thursday’s whole-house day, or on the Saturday whole-house reset.</p>');
   const bonus = focus.length ? 1 : 0;
   const mainSub = focus.length
     ? 'Moves ' + (focus.length >= 6 ? 'every room' : focus.map(id => views.find(v => v.id === id)?.name).join(', ')) + ' up one level · 1 XP + 1 focus bonus'
@@ -280,12 +280,12 @@ function focusHTML(state, today) {
   const holiday = isHoliday(d.notes, today);
   const cards = holiday
     ? [
-      ['Author', noWriting(d, today) ? 'No writing today. Rest is part of the plan.' : `${authorDone}/${authorList.length} author tasks. Priority: ${priorityName(state)}.`, 'write'],
+      ['Author', noWriteTab(d, today) ? 'No writing today. Rest is part of the plan.' : `${authorDone}/${authorList.length} author tasks. Priority: ${priorityName(state)}.`, 'write'],
       ['House', 'No cleaning focus and no laundry nudge today. Rooms stay at their level.', 'home'],
       ['Witchy', `${witchDone}/5 daily · ${PHASE_NAMES[phase]} ${lunarDone}/${lunarTasks.length} · ${SABBAT_INFO[sab].name} ${sabDone}/${sabTasks.length}`, 'witchy'],
     ]
     : [
-      ['Author', noWriting(d, today) ? 'No writing today. Rest is part of the plan.' : `${authorDone}/${authorList.length} author tasks. Priority: ${priorityName(state)}.`, 'write'],
+      ['Author', noWriteTab(d, today) ? 'No writing today. Rest is part of the plan.' : `${authorDone}/${authorList.length} author tasks. Priority: ${priorityName(state)}.`, 'write'],
       ['Kitchen', d.checks?.['task:h-dishes'] ? 'Kitchen reset is checked.' : 'Dishes and kitchen reset are the daily anchor.', 'today'],
       ['Cleaning focus', FOCUS_LABELS[wd] + (d.checks?.['focus:weekly-cleaning'] ? ' · noted' : ''), 'plan'],
       ['Witchy', `${witchDone}/5 daily · ${PHASE_NAMES[phase]} ${lunarDone}/${lunarTasks.length} · ${SABBAT_INFO[sab].name} ${sabDone}/${sabTasks.length}`, 'witchy'],
@@ -559,10 +559,13 @@ function writeHTML(state, today) {
   const wd = weekday(date);
   const penId = PEN_BY_WEEKDAY[wd];
   const pen = penId ? findPen(state.penNames, penId) : null;
+  const plan = weekdayPlan(wd);
   const nw = noWriting(day, date);
+  const writeOff = noWriteTab(day, date);
+  const focusLine = authorFocusLine(wd);
   const banner = pen
-    ? `<section class="hero"><p class="muted">${esc(DAY_PLAN[wd])}</p><h2>${esc(pen.name)}</h2><p>${esc(pen.blurb || '')}</p></section>`
-    : `<section class="hero"><h2>${wd === 2 ? 'Tuesday · no writing' : wd === 0 ? 'Sunday · no writing' : 'Low / no work'}</h2><p>${esc(DAY_PLAN[wd])}</p></section>`;
+    ? `<section class="hero"><p class="muted">${esc(focusLine)}</p><h2>${esc(pen.name)}</h2><p>${esc(plan?.evening || DAY_PLAN[wd])}</p></section>`
+    : `<section class="hero"><h2>${esc(plan?.evening || (wd === 0 ? 'Sunday · no writing' : 'Author focus'))}</h2><p>${esc(focusLine)}</p></section>`;
   const novel = state.morningNovel || { title: 'Sophomore Year', mode: 'editing' };
   const optional = morningNovelOptional(date);
   const novelBlock = `<section class="panel">
@@ -573,12 +576,14 @@ function writeHTML(state, today) {
     ${taskButton({ kind: 'novel', id: 'morning-novel', label: 'Did the morning novel block', sub: novel.title, xp: '3 XP', done: !!day.checks['task:morning-novel'] })}
   </section>`;
   const tracker = (state.penNames || []).map(p => seriesHTML(state, p, p.id === penId || state.ui.openPen === p.id)).join('');
-  const authorTasks = nw ? '' : panel('Author tasks', listTasks(state, date, 'author') + timerHTML(state, date), { id: 'author-tasks', open: true });
-  const override = `<div class="notice">${nw
-    ? `<strong>No writing ${wd === 2 ? 'on Tuesday' : wd === 0 ? 'on Sunday' : 'on a sick day'}.</strong> Rest counts. <button type="button" class="secondary small" data-act="write-anyway">Writing anyway today</button>`
-    : (day.authorOverride ? `<strong>Writing anyway today.</strong> Keep it short. <button type="button" class="secondary small" data-act="undo-override">Back to no-writing</button>` : '')}
+  const authorTasks = writeOff ? '' : panel('Author tasks', listTasks(state, date, 'author') + timerHTML(state, date), { id: 'author-tasks', open: true });
+  const override = `<div class="notice">${writeOff
+    ? `<strong>No writing ${wd === 0 ? 'on Sunday' : 'on a sick day'}.</strong> Rest counts. <button type="button" class="secondary small" data-act="write-anyway">Writing anyway today</button>`
+    : (nw
+      ? `<strong>Evening is off ${wd === 2 ? 'on Tuesday (D&D)' : 'tonight'}.</strong> Naptime writing still counts. <button type="button" class="secondary small" data-act="write-anyway">Writing anyway today</button>`
+      : (day.authorOverride ? `<strong>Writing anyway today.</strong> Keep it short. <button type="button" class="secondary small" data-act="undo-override">Back to no-writing</button>` : ''))}
   </div>`;
-  return banner + novelBlock + (nw || day.authorOverride ? override : '') + writeExtrasHTML(state, today) + tracker + authorTasks + projectsHTML(state) + protocolHTML(state);
+  return banner + novelBlock + (writeOff || nw || day.authorOverride ? override : '') + writeExtrasHTML(state, today) + tracker + authorTasks + projectsHTML(state) + protocolHTML(state);
 }
 
 function seriesHTML(state, pen, open) {
@@ -684,9 +689,11 @@ function witchyHTML(state, today) {
     const wd = weekday(date);
     const rows = WITCH_RHYTHM.map(item => {
       const title = WEEKDAYS[item.wd] + ' — ' + item.name;
-      if (item.wd !== wd) return `<div class="card"><strong>${esc(title)}</strong><small>${esc(item.prompt)}</small></div>`;
+      const line = witchLine(item);
+      const sub = line + (item.prompt && item.prompt !== item.name ? ' · ' + item.prompt : '');
+      if (item.wd !== wd) return `<div class="card"><strong>${esc(title)}</strong><small>${esc(sub)}</small></div>`;
       return taskButton({
-        kind: 'rhythm', id: 'witch', label: title, sub: item.prompt, xp: '',
+        kind: 'rhythm', id: 'witch', label: title, sub, xp: '',
         done: checked(state, date, RHYTHM_WITCH), date,
       });
     }).join('');
@@ -762,9 +769,21 @@ function workoutPlanHTML(state, today) {
 
 function planHTML(state, today) {
   const name = esc(priorityName(state));
-  const days = [1, 2, 3, 4, 5, 6, 0].map(wd => `<div class="card"><strong>${esc(WEEKDAYS[wd])}</strong><small>${esc(DAY_PLAN[wd])} Cleaning: ${esc(FOCUS_LABELS[wd]) || 'no room focus'}.</small></div>`).join('');
+  const days = [1, 2, 3, 4, 5, 6, 0].map(wd => {
+    const plan = weekdayPlan(wd);
+    return `<div class="card week-day" data-week-day="${wd}"><strong>${esc(WEEKDAYS[wd])}</strong>
+      <small>${esc(plan.ruler)} · ${esc(plan.deity)} · ${esc(plan.theme)} · ${esc(plan.color)}</small>
+      <small>Personal practice: ${esc(plan.practice)}</small>
+      <small>Kitchen: ${esc(plan.kitchen)}</small>
+      <small>Cleaning: ${esc(plan.cleaning)}</small>
+      <small>Garden: ${esc(plan.garden)}</small>
+      <small>Creative: ${esc(plan.creative)}</small>
+      <small>${esc(authorFocusLine(wd))}</small>
+      <small>Monthly / quarterly / annual: ${esc(plan.recurring)}</small>
+    </div>`;
+  }).join('');
   return `<section class="panel"><h2>Week at a glance</h2>
-    <p class="muted">A rhythm, not a contract. Preschool is Monday–Thursday, 7:50 AM–3:20 PM. Tuesday and Sunday are no-writing days. The morning novel is optional those days.</p>
+    <p class="muted">A rhythm, not a contract. Preschool is Monday–Thursday, 7:50 AM–3:20 PM. Naptime writing is every day except Sunday. Tuesday and Sunday evenings are off. The morning novel is optional on Tuesday and Sunday.</p>
     <div class="tasks">${days}</div>
   </section>
   ${workoutPlanHTML(state, today)}
@@ -775,25 +794,25 @@ function planHTML(state, today) {
     <p class="muted">Monday–Thursday, when preschool is in session.</p>
     <div class="card"><strong>Morning</strong><small>Get dressed, feed everyone, preschool bag, 7:50 drop-off on school days. Shower, teeth, and hair are on the self-care list. Start with the morning novel when it’s a writing day.</small></div>
     <div class="card"><strong>Pre-nap (7:50 AM–12:00 PM)</strong><small>Cleaning, laundry, and lunch with the 1-year-old nearby.</small></div>
-    <div class="card"><strong>Nap time writing block (12:00–2:00 PM)</strong><small>Focused writing block during nap time (rest on Tuesdays).</small></div>
+    <div class="card"><strong>Nap time writing block (12:00–2:00 PM)</strong><small>Focused writing block during nap time, including Tuesday.</small></div>
     <div class="card"><strong>Pre-pickup (2:00–3:20 PM)</strong><small>10-minute pickup, kitchen reset, and dinner prep before 3:20 pickup.</small></div>
     <div class="card"><strong>3:20 pickup</strong><small>Snack, connection, then dinner around 5:00.</small></div>
     <div class="card"><strong>Evening</strong><small>Kids in bed around 8:30. Bedtime outranks housework.</small></div>
-    <div class="card"><strong>After 8:30</strong><small>Author shift, except Tuesday and Sunday. Today’s pen name first, and ${name} stays the novel until you say it’s finished.</small></div>
+    <div class="card"><strong>After 8:30</strong><small>Author shift, except Tuesday and Sunday. Tonight’s evening focus first, and ${name} stays the novel until you say it’s finished.</small></div>
     <h3>Weekends, breaks, and holidays</h3>
     <p class="muted">Friday–Sunday, break days, and holidays. No preschool run. Dinner is at 5:00.</p>
     <div class="card"><strong>Morning (until 8:00 AM)</strong><small>Get dressed and feed everyone. No 7:50 drop-off. Start with the morning novel when it’s a writing day.</small></div>
     <div class="card"><strong>Pre-nap (8:00 AM–12:00 PM)</strong><small>Cleaning, laundry, and lunch, the same pre-nap work as a school day, with the later start.</small></div>
-    <div class="card"><strong>Nap time (12:00–2:00 PM)</strong><small>Writing on Friday, Saturday, and Monday, Wednesday, or Thursday break days. Sunday and Tuesday are rest unless you turn writing on.</small></div>
+    <div class="card"><strong>Nap time (12:00–2:00 PM)</strong><small>Writing on Friday, Saturday, and Monday through Thursday, including Tuesday. Sunday is rest unless you turn writing on.</small></div>
     <div class="card"><strong>Afternoon (2:00–5:00 PM)</strong><small>A short reset, dishes, dinner prep, toy pickup, and sorting laundry.</small></div>
     <div class="card"><strong>Evening (5:00–8:30 PM)</strong><small>Dinner at 5:00, then the evening through kids’ bedtime. Bedtime outranks housework.</small></div>
-    <div class="card"><strong>After 8:30</strong><small>Author shift, except Sunday and Tuesday. Today’s pen name first, and ${name} stays the novel until you say it’s finished.</small></div>
+    <div class="card"><strong>After 8:30</strong><small>Author shift, except Sunday and Tuesday. Tonight’s evening focus first, and ${name} stays the novel until you say it’s finished.</small></div>
   </section>
   <section class="panel"><h2>Laundry</h2>
     <p>The mountain is clean laundry waiting to be put away. Dirty laundry is a separate stream. “Emptied” means folded and fully put away. Partial progress still counts as effort, and the named basket task is the one worth 2 XP.</p>
   </section>
   <section class="panel"><h2>Food</h2>
-    <p class="muted">Monday batch cooking. Tuesday bread if you can. Wednesday a simple meal. Thursday baking. Friday a treat. Saturday flexible. Sunday light prep. Every day, fed and hydrated counts.</p>
+    <p class="muted">Monday meal prep. Tuesday bold flavors / bread. Wednesday international meals. Thursday hearty meals / more baking if needed. Friday beautifully presented meals. Saturday preserving / pantry check. Sunday meal prep. Every day, fed and hydrated counts.</p>
     ${isHoliday(state.days?.[state.date]?.notes, state.date) ? '<p class="muted">Today is a holiday, so there’s no cleaning focus to note and no laundry nudge.</p>' : taskButton({ kind: 'focus', id: 'weekly-cleaning', label: 'Mark today’s cleaning focus noted', sub: 'A note only. It does not add XP. The main cleaning task is what pays the focus bonus.', xp: '', done: !!state.days?.[state.date]?.checks?.['focus:weekly-cleaning'] })}
   </section>
   <section class="panel"><h2>Manager’s rules</h2>

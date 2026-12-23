@@ -68,12 +68,24 @@ export function isFadePaused(state, iso) {
   return essentialsOn(day, iso);
 }
 
-/** Tuesday and Sunday by weekday, plus Sick Day (v2 hid author work on sick days). */
+/** Nap writing is off on Sunday, plus Sick Day. Tuesday nap writing stays on (D50). */
+export function noNapWriting(day, iso) {
+  if (day?.authorOverride) return false;
+  if (weekday(iso) === 0) return true;
+  return dayTypeOf(day?.notes, iso) === 'sick';
+}
+
+/** Evening author shift stays off on Tuesday and Sunday, plus Sick Day. */
 export function noWriting(day, iso) {
   if (day?.authorOverride) return false;
   const w = weekday(iso);
   if (w === 0 || w === 2) return true;
   return dayTypeOf(day?.notes, iso) === 'sick';
+}
+
+/** Write tab author tasks follow nap writing, except Sick Day still hides them. */
+export function noWriteTab(day, iso) {
+  return noNapWriting(day, iso);
 }
 
 /** D27: morning novel is optional on Tuesday and Sunday. No nudge if skipped. */
@@ -96,8 +108,8 @@ export function dayNotice(type, energy, iso) {
   if (type === 'sick') bits.push('Sick day: kids safe, everyone fed, urgent needs only. Cleaning and author work are optional.');
   if (type === 'hyperfocus') bits.push('Hyperfocus day: +10 XP. A focus day missed for this reason doesn’t drop a room. The four essentials are enough, and the full list is still there.');
   if (type === 'holiday') bits.push('Holiday: bare basics. The four essentials, self-care, and today’s witchy tasks. No cleaning or laundry nudge. Rooms don’t move, and this day doesn’t count as a missed focus day.');
-  if (w === 2) bits.push('Tuesday: no writing, unless you tap “Writing anyway.”');
-  if (w === 0) bits.push('Sunday: no writing. Sunday isn’t a cleaning focus day.');
+  if (w === 2) bits.push('Tuesday: naptime writing is on. Evening is off for D&D, unless you tap “Writing anyway.”');
+  if (w === 0) bits.push('Sunday: no writing. Sunday is a light reset, not a room focus day.');
   if (energy === 'low') bits.push('Low energy: bare basics are enough.');
   if (energy === 'high') bits.push('Extra energy is welcome. Every extra task stays optional.');
   return bits.join(' ');
