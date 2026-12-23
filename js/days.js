@@ -18,7 +18,7 @@ export function autoDayType(iso) {
 
 /**
  * Old v2 day-type strings stay in the saved day and are read here.
- * Tuesday/Sunday no-writing is decided from the real weekday, not from those old labels.
+ * Tuesday evening off, and Sunday naptime optional / evening off, are decided from the real weekday, not from those old labels.
  */
 export function dayTypeOf(notes, iso) {
   if (notes?.dayType && DAY_TYPES.some(t => t.id === notes.dayType)) return notes.dayType;
@@ -68,11 +68,16 @@ export function isFadePaused(state, iso) {
   return essentialsOn(day, iso);
 }
 
-/** Nap writing is off on Sunday, plus Sick Day. Tuesday nap writing stays on (D50). */
+/** Nap writing is off on Sick Day. Sunday nap writing is optional. Tuesday nap writing stays on (D50). */
 export function noNapWriting(day, iso) {
   if (day?.authorOverride) return false;
-  if (weekday(iso) === 0) return true;
   return dayTypeOf(day?.notes, iso) === 'sick';
+}
+
+/** Sunday naptime writing is available and never required. Sick Day still hides it. */
+export function napWritingOptional(day, iso) {
+  if (noNapWriting(day, iso)) return false;
+  return weekday(iso) === 0;
 }
 
 /** Evening author shift stays off on Tuesday and Sunday, plus Sick Day. */
@@ -109,7 +114,7 @@ export function dayNotice(type, energy, iso) {
   if (type === 'hyperfocus') bits.push('Hyperfocus day: +10 XP. A focus day missed for this reason doesn’t drop a room. The four essentials are enough, and the full list is still there.');
   if (type === 'holiday') bits.push('Holiday: bare basics. The four essentials, self-care, and today’s witchy tasks. No cleaning or laundry nudge. Rooms don’t move, and this day doesn’t count as a missed focus day.');
   if (w === 2) bits.push('Tuesday: naptime writing is on. Evening is off for D&D, unless you tap “Writing anyway.”');
-  if (w === 0) bits.push('Sunday: no writing. Sunday is a light reset, not a room focus day.');
+  if (w === 0) bits.push('Sunday: naptime writing is optional. Evening is off. Sunday is a light reset, not a room focus day.');
   if (energy === 'low') bits.push('Low energy: bare basics are enough.');
   if (energy === 'high') bits.push('Extra energy is welcome. Every extra task stays optional.');
   return bits.join(' ');

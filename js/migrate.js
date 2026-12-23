@@ -7,7 +7,7 @@ import { DEFAULT_LISTS, LEGACY_ADMIN, LIST_GROUPS, NO_XP_IDS } from './v2-data.j
 import { defaultBasketObjs, defaultLists, defaultProjects, defaultTodos, shell } from './defaults.js';
 import { normalizeRooms } from './rooms.js';
 import { freshQuests, normalizeQuests } from './quests.js';
-import { defaultTracker } from './tracker.js';
+import { defaultTracker, refreshDefaultPens } from './tracker.js';
 import { levelIndex, totalXP } from './xp.js';
 import { refresh } from './actions.js';
 import { waiveHistoricalBadges } from './badges.js';
@@ -61,6 +61,7 @@ export function normalize3(raw, today) {
   if (!isISO(n.roomsSettledThrough)) n.roomsSettledThrough = dateShift(today, -1);
   n.quests = hadQuests ? normalizeQuests(n.quests) : freshQuests();
   if (!hadPen) n.penNames = defaultTracker();
+  else refreshDefaultPens(n.penNames);
   if (!hadNovel) n.morningNovel = { title: 'Sophomore Year', mode: 'editing' };
   if (!hadProfile || typeof n.profile !== 'object') n.profile = { name: 'Ela', className: 'Domestic Mage / Author' };
   if (!n.profile.name) n.profile.name = 'Ela';

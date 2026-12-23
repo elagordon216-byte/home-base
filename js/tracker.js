@@ -31,8 +31,8 @@ export function defaultTracker() {
     {
       id: 'ela-gordon',
       name: 'Ela Gordon',
-      days: [1],
-      blurb: 'Mondays.',
+      days: [3],
+      blurb: 'Wednesdays. Naptime: Ela Gordon Ream.',
       series: [
         {
           id: 'wyatt',
@@ -61,8 +61,8 @@ export function defaultTracker() {
     {
       id: 'raegan-fox',
       name: 'Raegan Fox',
-      days: [3],
-      blurb: 'Wednesdays.',
+      days: [5],
+      blurb: 'Fridays. Naptime and evening: Raegan Fox Ream.',
       series: [
         {
           id: 'spectrum',
@@ -92,8 +92,8 @@ export function defaultTracker() {
     {
       id: 'lyra-ashmere',
       name: 'Lyra Ashmere',
-      days: [4],
-      blurb: 'Thursdays.',
+      days: [1],
+      blurb: 'Mondays. Naptime: Lyra Ashmere Ream.',
       series: [
         {
           id: 'journeys',
@@ -130,8 +130,8 @@ export function defaultTracker() {
     {
       id: 'gameplay-han',
       name: 'Gameplay and Han',
-      days: [5],
-      blurb: 'Fridays. Xanzia TTRPGs and fanfics.',
+      days: [6],
+      blurb: 'Saturdays. Xanzia TTRPGs and fanfics.',
       series: [
         {
           id: 'xanzia',
@@ -155,19 +155,19 @@ export function defaultTracker() {
   ];
 }
 
-/** Weekday (0 Sunday) → evening pen name id. Only Friday evening is a pen name. */
+/** Weekday (0 Sunday) → today’s pen name id. Monday naptime Lyra, Wednesday naptime Ela, Friday naptime and evening Raegan. */
 export const PEN_BY_WEEKDAY = {
   0: null,
-  1: null,
+  1: 'lyra-ashmere',
   2: null,
-  3: null,
+  3: 'ela-gordon',
   4: null,
   5: 'raegan-fox',
   6: null,
 };
 
 export const DAY_PLAN = {
-  0: 'Sunday — Naptime: Off · Evening: Off.',
+  0: 'Sunday — Naptime: Optional · Evening: Off.',
   1: 'Monday — Naptime: Lyra Ashmere Ream · Evening: Draft current novel.',
   2: 'Tuesday — Naptime: Draft current novel · Evening: Off (D&D).',
   3: 'Wednesday — Naptime: Ela Gordon Ream · Evening: Check Ream pages and social media.',
@@ -183,4 +183,20 @@ export function penForWeekday(wd) {
 
 export function findPen(tracker, id) {
   return (tracker || []).find(p => p.id === id) || null;
+}
+
+/**
+ * Saved and imported pen lists keep series, items, statuses, and notes.
+ * Only the default pens’ days and blurb follow the current Author Focus schedule.
+ */
+export function refreshDefaultPens(penNames) {
+  if (!Array.isArray(penNames)) return penNames;
+  const defaults = Object.fromEntries(defaultTracker().map(pen => [pen.id, pen]));
+  for (const pen of penNames) {
+    const fresh = pen && defaults[pen.id];
+    if (!fresh) continue;
+    pen.days = fresh.days.slice();
+    pen.blurb = fresh.blurb;
+  }
+  return penNames;
 }

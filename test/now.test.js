@@ -245,10 +245,16 @@ test('non-school days use morning until 8, pre-nap, nap time, and afternoon', ()
   const sunday = nowCard(freshState(SUN), { iso: SUN, minutes: 12 * 60 });
   assert.equal(sunday.blockId, 'nap-writing');
   assert.equal(sunday.title, 'Nap time');
-  assert.deepEqual(sunday.tasks, []);
-  assert.equal(sunday.cleared, true);
-  assert.equal(sunday.note, 'No writing today. Rest during nap time counts.');
+  assert.deepEqual(sunday.tasks.map(t => t.id), ['a-open', 'a-10', 'a-25']);
+  assert.equal(sunday.cleared, false);
+  assert.equal(sunday.note, 'Naptime writing is optional today. Skipping it is fine.');
   assert.equal(sunday.unconfirmed, false);
+
+  const sickSunday = freshState(SUN);
+  sickSunday.days[SUN] = { checks: {}, notes: { dayType: 'sick' }, custom: [] };
+  const sickSundayNap = nowCard(sickSunday, { iso: SUN, minutes: 12 * 60 });
+  assert.equal(sickSundayNap.blockId, 'essentials');
+  assert.equal(sickSundayNap.note, 'Sick day: just the essentials. Survival counts.');
 
   const tueBreak = freshState(TUE);
   tueBreak.days[TUE] = { checks: {}, notes: { dayType: 'break' }, custom: [] };
@@ -262,7 +268,7 @@ test('non-school days use morning until 8, pre-nap, nap time, and afternoon', ()
   const anyway = freshState(SUN);
   anyway.days[SUN] = { checks: {}, notes: {}, custom: [], authorOverride: true };
   const writingSunday = openIds(anyway, SUN, 12 * 60 + 10);
-  assert.equal(writingSunday.first.note, 'Naptime: Off');
+  assert.equal(writingSunday.first.note, 'Naptime writing is optional today. Skipping it is fine.');
   assert.equal(writingSunday.first.cleared, false);
   assert.deepEqual(writingSunday.ids.map(t => t.id), ['a-open', 'a-10', 'a-25', 'a-save']);
 
@@ -406,6 +412,10 @@ test('Plan rhythm names the three preschool blocks, and the checklist shows no X
   assert.match(plan, /Cleaning, laundry, and lunch with the 1-year-old nearby/);
   assert.match(plan, /Nap time writing block \(12:00–2:00 PM\)/);
   assert.match(plan, /Focused writing block during nap time, including Tuesday/);
+  assert.match(plan, /Naptime writing is every day; Sunday is optional/);
+  assert.match(plan, /Naptime: Optional · Evening: Off/);
+  assert.doesNotMatch(plan, /Naptime writing is every day except Sunday/);
+  assert.doesNotMatch(plan, /Sunday is rest unless you turn writing on/);
   assert.match(plan, /data-week-day="1"/);
   assert.match(plan, /Moon · Máni · Home, nourishment, family, care, reflection · Silver/);
   assert.match(plan, /Personal practice: Rest and recharge; possible bath with moon water/);

@@ -1,7 +1,7 @@
 import { esc, panel, taskButton } from './html.js';
 import { WATER_GLASSES, waterCount } from './water.js';
 import { dateShift, fmtDate, fmtTime, isoOf, weekStart, weekday, WEEKDAYS } from './dates.js';
-import { DAY_TYPES, dayNotice, dayTypeName, dayTypeOf, essentialsOn, isHoliday, morningNovelOptional, noWriting, noWriteTab, preschoolUnlikely } from './days.js';
+import { DAY_TYPES, dayNotice, dayTypeName, dayTypeOf, essentialsOn, isHoliday, morningNovelOptional, napWritingOptional, noWriting, noWriteTab, preschoolUnlikely } from './days.js';
 import {
   danceNotes, HOUSEHOLD_WEIGHTS, isWorkoutDay, phaseBlurb, phaseOf, RECOVERY, sessionFor, stepGoal, WEIGHT_TIPS, WORKOUT_ID, workoutStartOf,
 } from './workouts.js';
@@ -280,12 +280,12 @@ function focusHTML(state, today) {
   const holiday = isHoliday(d.notes, today);
   const cards = holiday
     ? [
-      ['Author', noWriteTab(d, today) ? 'No writing today. Rest is part of the plan.' : `${authorDone}/${authorList.length} author tasks. Priority: ${priorityName(state)}.`, 'write'],
+      ['Author', noWriteTab(d, today) ? 'No writing today. Rest is part of the plan.' : (napWritingOptional(d, today) ? 'Naptime writing is optional. Evening is off.' : `${authorDone}/${authorList.length} author tasks. Priority: ${priorityName(state)}.`), 'write'],
       ['House', 'No cleaning focus and no laundry nudge today. Rooms stay at their level.', 'home'],
       ['Witchy', `${witchDone}/5 daily · ${PHASE_NAMES[phase]} ${lunarDone}/${lunarTasks.length} · ${SABBAT_INFO[sab].name} ${sabDone}/${sabTasks.length}`, 'witchy'],
     ]
     : [
-      ['Author', noWriteTab(d, today) ? 'No writing today. Rest is part of the plan.' : `${authorDone}/${authorList.length} author tasks. Priority: ${priorityName(state)}.`, 'write'],
+      ['Author', noWriteTab(d, today) ? 'No writing today. Rest is part of the plan.' : (napWritingOptional(d, today) ? 'Naptime writing is optional. Evening is off.' : `${authorDone}/${authorList.length} author tasks. Priority: ${priorityName(state)}.`), 'write'],
       ['Kitchen', d.checks?.['task:h-dishes'] ? 'Kitchen reset is checked.' : 'Dishes and kitchen reset are the daily anchor.', 'today'],
       ['Cleaning focus', FOCUS_LABELS[wd] + (d.checks?.['focus:weekly-cleaning'] ? ' · noted' : ''), 'plan'],
       ['Witchy', `${witchDone}/5 daily · ${PHASE_NAMES[phase]} ${lunarDone}/${lunarTasks.length} · ${SABBAT_INFO[sab].name} ${sabDone}/${sabTasks.length}`, 'witchy'],
@@ -562,10 +562,11 @@ function writeHTML(state, today) {
   const plan = weekdayPlan(wd);
   const nw = noWriting(day, date);
   const writeOff = noWriteTab(day, date);
+  const napOptional = napWritingOptional(day, date);
   const focusLine = authorFocusLine(wd);
   const banner = pen
     ? `<section class="hero"><p class="muted">${esc(focusLine)}</p><h2>${esc(pen.name)}</h2><p>${esc(plan?.evening || DAY_PLAN[wd])}</p></section>`
-    : `<section class="hero"><h2>${esc(plan?.evening || (wd === 0 ? 'Sunday · no writing' : 'Author focus'))}</h2><p>${esc(focusLine)}</p></section>`;
+    : `<section class="hero"><h2>${esc(plan?.evening || (wd === 0 ? 'Sunday · naptime optional' : 'Author focus'))}</h2><p>${esc(focusLine)}</p></section>`;
   const novel = state.morningNovel || { title: 'Sophomore Year', mode: 'editing' };
   const optional = morningNovelOptional(date);
   const novelBlock = `<section class="panel">
@@ -578,12 +579,16 @@ function writeHTML(state, today) {
   const tracker = (state.penNames || []).map(p => seriesHTML(state, p, p.id === penId || state.ui.openPen === p.id)).join('');
   const authorTasks = writeOff ? '' : panel('Author tasks', listTasks(state, date, 'author') + timerHTML(state, date), { id: 'author-tasks', open: true });
   const override = `<div class="notice">${writeOff
-    ? `<strong>No writing ${wd === 0 ? 'on Sunday' : 'on a sick day'}.</strong> Rest counts. <button type="button" class="secondary small" data-act="write-anyway">Writing anyway today</button>`
-    : (nw
-      ? `<strong>Evening is off ${wd === 2 ? 'on Tuesday (D&D)' : 'tonight'}.</strong> Naptime writing still counts. <button type="button" class="secondary small" data-act="write-anyway">Writing anyway today</button>`
-      : (day.authorOverride ? `<strong>Writing anyway today.</strong> Keep it short. <button type="button" class="secondary small" data-act="undo-override">Back to no-writing</button>` : ''))}
+    ? `<strong>No writing on a sick day.</strong> Rest counts. <button type="button" class="secondary small" data-act="write-anyway">Writing anyway today</button>`
+    : (day.authorOverride
+      ? `<strong>Writing anyway today.</strong> Keep it short. <button type="button" class="secondary small" data-act="undo-override">Back to no-writing</button>`
+      : (napOptional
+        ? `<strong>Naptime writing is optional on Sunday.</strong> Skipping it is fine. Evening is off. <button type="button" class="secondary small" data-act="write-anyway">Writing anyway today</button>`
+        : (nw
+          ? `<strong>Evening is off ${wd === 2 ? 'on Tuesday (D&D)' : 'tonight'}.</strong> Naptime writing still counts. <button type="button" class="secondary small" data-act="write-anyway">Writing anyway today</button>`
+          : '')))}
   </div>`;
-  return banner + novelBlock + (writeOff || nw || day.authorOverride ? override : '') + writeExtrasHTML(state, today) + tracker + authorTasks + projectsHTML(state) + protocolHTML(state);
+  return banner + novelBlock + (writeOff || napOptional || nw || day.authorOverride ? override : '') + writeExtrasHTML(state, today) + tracker + authorTasks + projectsHTML(state) + protocolHTML(state);
 }
 
 function seriesHTML(state, pen, open) {
@@ -613,7 +618,7 @@ function seriesHTML(state, pen, open) {
     return `<div class="series"><strong>${esc(series.name)}</strong><p class="muted">${esc(series.note || '')} ${done}/${items.length}</p>${inner}
       <button type="button" class="secondary small" data-act="add-item" data-pen="${esc(pen.id)}" data-series="${esc(series.id)}">Add next</button></div>`;
   }).join('');
-  return `<section class="panel"><h2>${esc(pen.name)}</h2>${blocks}</section>`;
+  return `<section class="panel"><h2>${esc(pen.name)}</h2>${pen.blurb ? `<p class="muted">${esc(pen.blurb)}</p>` : ''}${blocks}</section>`;
 }
 
 function itemRow(penId, seriesId, item) {
@@ -783,7 +788,7 @@ function planHTML(state, today) {
     </div>`;
   }).join('');
   return `<section class="panel"><h2>Week at a glance</h2>
-    <p class="muted">A rhythm, not a contract. Preschool is Monday–Thursday, 7:50 AM–3:20 PM. Naptime writing is every day except Sunday. Tuesday and Sunday evenings are off. The morning novel is optional on Tuesday and Sunday.</p>
+    <p class="muted">A rhythm, not a contract. Preschool is Monday–Thursday, 7:50 AM–3:20 PM. Naptime writing is every day; Sunday is optional. Tuesday and Sunday evenings are off. The morning novel is optional on Tuesday and Sunday.</p>
     <div class="tasks">${days}</div>
   </section>
   ${workoutPlanHTML(state, today)}
@@ -794,7 +799,7 @@ function planHTML(state, today) {
     <p class="muted">Monday–Thursday, when preschool is in session.</p>
     <div class="card"><strong>Morning</strong><small>Get dressed, feed everyone, preschool bag, 7:50 drop-off on school days. Shower, teeth, and hair are on the self-care list. Start with the morning novel when it’s a writing day.</small></div>
     <div class="card"><strong>Pre-nap (7:50 AM–12:00 PM)</strong><small>Cleaning, laundry, and lunch with the 1-year-old nearby.</small></div>
-    <div class="card"><strong>Nap time writing block (12:00–2:00 PM)</strong><small>Focused writing block during nap time, including Tuesday.</small></div>
+    <div class="card"><strong>Nap time writing block (12:00–2:00 PM)</strong><small>Focused writing block during nap time, including Tuesday. Sunday naptime writing is optional.</small></div>
     <div class="card"><strong>Pre-pickup (2:00–3:20 PM)</strong><small>10-minute pickup, kitchen reset, and dinner prep before 3:20 pickup.</small></div>
     <div class="card"><strong>3:20 pickup</strong><small>Snack, connection, then dinner around 5:00.</small></div>
     <div class="card"><strong>Evening</strong><small>Kids in bed around 8:30. Bedtime outranks housework.</small></div>
@@ -803,7 +808,7 @@ function planHTML(state, today) {
     <p class="muted">Friday–Sunday, break days, and holidays. No preschool run. Dinner is at 5:00.</p>
     <div class="card"><strong>Morning (until 8:00 AM)</strong><small>Get dressed and feed everyone. No 7:50 drop-off. Start with the morning novel when it’s a writing day.</small></div>
     <div class="card"><strong>Pre-nap (8:00 AM–12:00 PM)</strong><small>Cleaning, laundry, and lunch, the same pre-nap work as a school day, with the later start.</small></div>
-    <div class="card"><strong>Nap time (12:00–2:00 PM)</strong><small>Writing on Friday, Saturday, and Monday through Thursday, including Tuesday. Sunday is rest unless you turn writing on.</small></div>
+    <div class="card"><strong>Nap time (12:00–2:00 PM)</strong><small>Writing on Friday, Saturday, and Monday through Thursday, including Tuesday. Sunday naptime writing is optional. Skipping it is fine.</small></div>
     <div class="card"><strong>Afternoon (2:00–5:00 PM)</strong><small>A short reset, dishes, dinner prep, toy pickup, and sorting laundry.</small></div>
     <div class="card"><strong>Evening (5:00–8:30 PM)</strong><small>Dinner at 5:00, then the evening through kids’ bedtime. Bedtime outranks housework.</small></div>
     <div class="card"><strong>After 8:30</strong><small>Author shift, except Sunday and Tuesday. Tonight’s evening focus first, and ${name} stays the novel until you say it’s finished.</small></div>

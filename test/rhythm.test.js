@@ -288,7 +288,16 @@ test('a v2 backup still imports, and the Plan food sentence stays the short form
   const mondayWrite = viewHTML(state, MON, 10 * 60);
   assert.match(mondayWrite, /Naptime: Lyra Ashmere Ream · Evening: Draft current novel/);
   assert.match(mondayWrite, /Draft current novel/);
+  assert.match(mondayWrite, /<h2>Lyra Ashmere<\/h2>/);
+  assert.match(mondayWrite, /Mondays\. Naptime: Lyra Ashmere Ream/);
   assert.doesNotMatch(mondayWrite, /<h2>Ela Gordon<\/h2>/);
+
+  state.date = WED;
+  const wednesdayWrite = viewHTML(state, WED, 10 * 60);
+  assert.match(wednesdayWrite, /<h2>Ela Gordon<\/h2>/);
+  assert.match(wednesdayWrite, /Wednesdays\. Naptime: Ela Gordon Ream/);
+  assert.match(wednesdayWrite, /Naptime: Ela Gordon Ream · Evening: Check Ream pages and social media/);
+  assert.doesNotMatch(wednesdayWrite, /<h2>Raegan Fox<\/h2>/);
 
   state.date = TUE;
   const tuesdayWrite = viewHTML(state, TUE, 10 * 60);
@@ -298,5 +307,7 @@ test('a v2 backup still imports, and the Plan food sentence stays the short form
   state.date = FRI;
   const fridayWrite = viewHTML(state, FRI, 10 * 60);
   assert.match(fridayWrite, /<h2>Raegan Fox<\/h2>/);
+  assert.match(fridayWrite, /Fridays\. Naptime and evening: Raegan Fox Ream/);
   assert.match(fridayWrite, /Naptime: Raegan Fox Ream · Evening: Raegan Fox Ream/);
+  assert.match(fridayWrite, /Saturdays\. Xanzia TTRPGs and fanfics/);
 });
