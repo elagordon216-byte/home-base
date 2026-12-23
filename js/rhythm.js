@@ -36,7 +36,7 @@ export const WEEKDAY_PLAN = {
     ruler: 'Sun', deity: 'Sól', theme: 'Vitality, renewal, family, planning', color: 'Gold',
     practice: 'Grounding; weekly planning', kitchen: 'Meal Prep', cleaning: 'Light reset',
     garden: 'Let it grow, but spend time in it', creative: 'No set routine',
-    naptime: 'Off', evening: 'Off', recurring: 'No major tasks',
+    naptime: 'Optional', evening: 'Off', recurring: 'No major tasks',
   },
   1: {
     ruler: 'Moon', deity: 'Máni', theme: 'Home, nourishment, family, care, reflection', color: 'Silver',

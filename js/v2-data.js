@@ -27,8 +27,8 @@ export const defaultBaskets = ['My basket', 'Husbandâ€™s basket', 'Older childâ€
 export const projectStages = ['Idea / brainstorming', 'Outlining / planning', 'Drafting', 'Developmental editing', 'Revision', 'Line editing', 'Copyediting / proofreading', 'Beta readers / feedback', 'Querying / submission', 'Publishing preparation', 'Published / ongoing', 'On hold', 'Complete'];
 export const MILESTONES = [0, 100, 250, 500, 750, 1000, 1500, 2000];
 export const TIMER_MILESTONES = [30, 60, 90, 120];
-export const NO_WRITE_KINDS = ['tuesday', 'sunday', 'sick'];
-export const KIND_NAMES = { normal: 'Regular day', fallbreak: 'Fall break / no preschool', sick: 'Sick day', tuesday: 'Tuesday (no writing)', sunday: 'Sunday (no writing)', custom: 'Custom day' };
+export const NO_WRITE_KINDS = ['sick'];
+export const KIND_NAMES = { normal: 'Regular day', fallbreak: 'Fall break / no preschool', sick: 'Sick day', tuesday: 'Tuesday (evening off)', sunday: 'Sunday (naptime optional)', custom: 'Custom day' };
 export const seasonalCatalog=[
  {id:'samhain-candle',name:'Samhain Window Candle',cost:12,season:'Samhain',desc:'A warm amber glow for a cozy autumn window.'},
  {id:'ancestor-shelf',name:'Remembrance Shelf',cost:28,season:'Samhain',desc:'A small dedicated place for photos, keepsakes, or memories.'},

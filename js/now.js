@@ -6,7 +6,7 @@
 
 import { weekday } from './dates.js';
 import { BADDAY_ITEMS, DEFAULT_LISTS } from './v2-data.js';
-import { dayTypeOf, essentialsOn, morningNovelOptional, noNapWriting, noWriting, preschoolUnlikely } from './days.js';
+import { dayTypeOf, essentialsOn, morningNovelOptional, napWritingOptional, noNapWriting, noWriting, preschoolUnlikely } from './days.js';
 import { isWorkoutDay, WORKOUT_ID } from './workouts.js';
 import { focusRoomIds } from './rooms.js';
 import { weekdayPlan } from './rhythm.js';
@@ -158,6 +158,7 @@ export function nowCard(state, { iso, minutes }) {
   else if (essentials && type === 'sick') note = 'Sick day: just the essentials. Survival counts.';
   else if (blockId === 'nap-writing' && noNapWriting(day, iso)) note = 'No writing today. Rest during nap time counts.';
   else if (blockId === 'author' && noWriting(day, iso)) note = 'No writing tonight. Rest counts.';
+  else if (blockId === 'nap-writing' && napWritingOptional(day, iso)) note = 'Naptime writing is optional today. Skipping it is fine.';
   else if (blockId === 'nap-writing' && napWriting) note = 'Naptime: ' + (weekdayPlan(wd)?.naptime || '');
   else if (blockId === 'author' && eveningWriting) note = 'Evening: ' + (weekdayPlan(wd)?.evening || '');
   else if (morningNovelOptional(iso) && blockId === 'morning') note = 'Morning novel is optional today. No nudge if you skip it.';
