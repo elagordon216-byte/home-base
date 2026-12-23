@@ -13,8 +13,10 @@ import { toggleRevision, weeklyWords } from '../js/planner.js';
 import { totalXP } from '../js/xp.js';
 import { viewHTML } from '../js/views.js';
 
+const WED = '2026-12-02';
 const THU = '2026-12-03';
 const FRI = '2026-12-04';
+const SAT = '2026-12-05';
 const SUN = '2026-12-06';
 const MON = '2026-11-30';
 
@@ -54,7 +56,7 @@ test('Home on Thursday shows the menu lines, and a check pays nothing', () => {
   assert.match(html, /Banana-oat pancakes/);
   assert.match(html, /Kid plate: Mac and cheese, fruit; broccoli on the side/);
   assert.match(html, /data-kind="rhythm" data-id="food"/);
-  assert.match(html, /Craft &amp; growth/);
+  assert.match(html, /Warding/);
   const startXP = totalXP(state);
   const startGold = state.gold;
   const marked = togglePlainCheck(state, THU, 'menu:dinner', true);
@@ -92,20 +94,20 @@ test('grocery checks are saved per month and per week, pay nothing, and clear', 
 });
 
 test('a Big clean pays the focus-day main clean package and does not move the room', () => {
-  const mainState = freshState(THU);
-  const main = toggleListed(mainState, THU, 'h-main-clean', true);
+  const mainState = freshState(WED);
+  const main = toggleListed(mainState, WED, 'h-main-clean', true);
   assert.equal(main.xp, 2);
   assert.equal(main.gold, 1);
   assert.equal(BIG_CLEAN_TASK_XP + BIG_CLEAN_FOCUS_XP, main.xp);
   assert.equal(BIG_CLEAN_GOLD, main.gold);
 
-  const state = freshState(THU);
+  const state = freshState(WED);
   const startXP = totalXP(state);
   const startGold = state.gold;
   const startWallet = state.wallet;
   const rooms = JSON.stringify(state.rooms);
-  const levelBefore = liveLevel(state.rooms, 'living', state.days[THU]?.checks, 4);
-  const paid = toggleBigClean(state, THU, 'living-monthly', true);
+  const levelBefore = liveLevel(state.rooms, 'living', state.days[WED]?.checks, 3);
+  const paid = toggleBigClean(state, WED, 'living-monthly', true);
   assert.equal(paid.xp, main.xp);
   assert.equal(paid.gold, main.gold);
   assert.equal(totalXP(state), startXP + 2);
@@ -115,8 +117,8 @@ test('a Big clean pays the focus-day main clean package and does not move the ro
   assert.equal(state.xpLog.find(e => e.key === 'big-bonus:living-monthly').amount, 1);
   assert.equal(state.xpLog.some(e => e.key === 'focus-bonus'), false);
   assert.equal(JSON.stringify(state.rooms), rooms);
-  assert.equal(liveLevel(state.rooms, 'living', state.days[THU]?.checks, 4), levelBefore);
-  const settled = settleDay(state.rooms, state.days[THU].checks, THU, false);
+  assert.equal(liveLevel(state.rooms, 'living', state.days[WED]?.checks, 3), levelBefore);
+  const settled = settleDay(state.rooms, state.days[WED].checks, WED, false);
   assert.equal(settled.rooms.living.level, state.rooms.living.level);
   assert.equal(state.maintenance.find(r => r.id === 'hvac').lastDone, null);
 
@@ -133,7 +135,7 @@ test('a Big clean pays the focus-day main clean package and does not move the ro
   assert.equal(state.gold, goldAfter);
   assert.equal(state.bigCleans['hvac-monthly'].lastDone, '2026-11-01');
 
-  const undone = toggleBigClean(state, THU, 'living-monthly', false);
+  const undone = toggleBigClean(state, WED, 'living-monthly', false);
   assert.equal(undone.xp, -2);
   assert.equal(undone.gold, -1);
   assert.equal(totalXP(state), startXP + 2);
@@ -142,52 +144,65 @@ test('a Big clean pays the focus-day main clean package and does not move the ro
   assert.equal(state.bigCleans['living-monthly'].lastDone, null);
 });
 
-test('Thursday shows the living-room Big clean, and Friday shows it again if it was not done', () => {
+test('Wednesday shows the living-room Big clean, and Saturday shows it again if it was not done', () => {
+  const wednesday = freshState(WED);
+  const wed = home(wednesday, WED, 'living');
+  assert.match(wed, /data-kind="big" data-id="living-monthly"/);
+  assert.match(wed, /Big clean: Dust shelves/);
+  assert.match(wed, /data-id="h-main-clean"/);
+  assert.doesNotMatch(wed, /data-id="den-office"/);
+  assert.doesNotMatch(wed, /Still open this week/);
+  assert.equal(FOCUS_ROOMS[3].join(), 'living');
+  assert.equal(FOCUS_ROOMS[6].length, 6);
+
+  const monday = freshState(MON);
+  const mon = home(monday, MON, 'mine');
+  assert.match(mon, /data-kind="big" data-id="beds-monthly"/);
+
   const thursday = freshState(THU);
-  const thu = home(thursday, THU, 'living');
-  assert.match(thu, /data-kind="big" data-id="living-monthly"/);
-  assert.match(thu, /Big clean: Dust shelves/);
-  assert.match(thu, /data-id="h-main-clean"/);
-  assert.doesNotMatch(thu, /data-id="den-office"/);
-  assert.doesNotMatch(thu, /Still open this week/);
-  assert.equal(FOCUS_ROOMS[4].join(), 'living');
-  assert.equal(FOCUS_ROOMS[5].length, 6);
+  const thu = home(thursday, THU, 'kitchen');
+  assert.match(thu, /data-kind="big" data-id="hvac-monthly"/);
 
   const friday = freshState(FRI);
-  friday.ui.room = 'kitchen';
-  const fri = home(friday, FRI, 'kitchen');
-  assert.match(fri, /data-kind="big" data-id="living-monthly"/);
-  assert.match(fri, /Still open this week/);
-  assert.doesNotMatch(fri, /overdue/i);
-  assert.doesNotMatch(fri, /color:\s*red|#c00|#e11|class="over"/);
+  const fri = home(friday, FRI, 'bath');
+  assert.match(fri, /data-kind="big" data-id="bath-monthly"/);
+  assert.match(fri, /data-kind="big" data-id="washer-monthly"/);
 
-  toggleBigClean(friday, THU, 'living-monthly', true);
-  const done = home(friday, FRI, 'kitchen');
+  const saturday = freshState(SAT);
+  saturday.ui.room = 'kitchen';
+  const sat = home(saturday, SAT, 'kitchen');
+  assert.match(sat, /data-kind="big" data-id="living-monthly"/);
+  assert.match(sat, /Still open this week/);
+  assert.doesNotMatch(sat, /overdue/i);
+  assert.doesNotMatch(sat, /color:\s*red|#c00|#e11|class="over"/);
+
+  toggleBigClean(saturday, WED, 'living-monthly', true);
+  const done = home(saturday, SAT, 'kitchen');
   assert.doesNotMatch(done, /data-id="living-monthly"/);
 
-  const holidayWeek = freshState(FRI);
+  const holidayWeek = freshState(SAT);
   setDayType(holidayWeek, MON, 'holiday');
-  const skippedHoliday = home(holidayWeek, FRI, 'kitchen');
-  assert.doesNotMatch(skippedHoliday, /data-id="bath-monthly"/);
+  const skippedHoliday = home(holidayWeek, SAT, 'kitchen');
+  assert.doesNotMatch(skippedHoliday, /data-id="beds-monthly"/);
   assert.match(skippedHoliday, /data-id="living-monthly"/);
 });
 
 test('Big cleans stay off Home on Sick Day, Holiday, Hyperfocus, and Bad Day', () => {
   for (const type of ['sick', 'holiday', 'hyperfocus']) {
-    const state = freshState(THU);
-    setDayType(state, THU, type);
-    assert.equal(bigCleansForHome(state, THU, 'living').length, 0);
-    assert.doesNotMatch(home(state, THU, 'living'), /data-kind="big"/);
+    const state = freshState(WED);
+    setDayType(state, WED, type);
+    assert.equal(bigCleansForHome(state, WED, 'living').length, 0);
+    assert.doesNotMatch(home(state, WED, 'living'), /data-kind="big"/);
   }
-  const bad = freshState(THU);
-  bad.days[THU] = { checks: {}, custom: [], notes: {}, badDay: true };
-  assert.doesNotMatch(home(bad, THU, 'living'), /data-kind="big"/);
-  const low = freshState(THU);
-  low.days[THU] = { checks: {}, custom: [], notes: { energy: 'low' }, badDay: false };
-  assert.match(home(low, THU, 'living'), /data-id="living-monthly"/);
+  const bad = freshState(WED);
+  bad.days[WED] = { checks: {}, custom: [], notes: {}, badDay: true };
+  assert.doesNotMatch(home(bad, WED, 'living'), /data-kind="big"/);
+  const low = freshState(WED);
+  low.days[WED] = { checks: {}, custom: [], notes: { energy: 'low' }, badDay: false };
+  assert.match(home(low, WED, 'living'), /data-id="living-monthly"/);
 });
 
-test('Plan keeps den and office off the Thursday room, and logs pay nothing', () => {
+test('Plan keeps den and office off the Wednesday room, and logs pay nothing', () => {
   const state = freshState(THU);
   state.ui.tab = 'plan';
   const plan = viewHTML(state, THU, 10 * 60);
@@ -219,22 +234,22 @@ test('Plan keeps den and office off the Thursday room, and logs pay nothing', ()
 test('Sunday prep, sabbat food, and a Thursday craft name stay off the score', () => {
   const sunday = freshState(SUN);
   const html = home(sunday, SUN, 'kitchen');
-  assert.match(html, /Light meal prep for the week/);
+  assert.match(html, /Meal Prep/);
   assert.match(html, /data-kind="prep" data-id="proteins"/);
   assert.match(html, /Baby-safe portions before seasoning/);
   const prep = togglePlainCheck(sunday, SUN, 'prep:proteins', true);
   assert.deepEqual(prep, { xp: 0, gold: 0 });
-  assert.doesNotMatch(home(freshState(THU), THU, 'living'), /data-kind="prep"/);
+  assert.doesNotMatch(home(freshState(WED), WED, 'living'), /data-kind="prep"/);
 
   const samhain = freshState('2026-10-31');
   assert.match(home(samhain, '2026-10-31', 'kitchen'), /data-sabbat-food="samhain"/);
   assert.match(home(samhain, '2026-10-31', 'kitchen'), /Soups and roasted foods/);
-  assert.doesNotMatch(home(freshState(THU), THU, 'living'), /data-sabbat-food/);
+  assert.doesNotMatch(home(freshState(WED), WED, 'living'), /data-sabbat-food/);
 
   const craft = freshState(THU);
   craft.craftProjects.push({ id: 'c1', name: 'Winter scarf', type: 'knitting', materials: '', start: THU, finish: null, notes: '' });
   assert.match(home(craft, THU, 'living'), /In progress: Winter scarf/);
-  assert.doesNotMatch(home(craft, '2026-12-02', 'kitchen'), /Winter scarf/);
+  assert.doesNotMatch(home(craft, WED, 'kitchen'), /Winter scarf/);
   craft.ui.tab = 'witchy';
   craft.ui.witchy = 'craft';
   const witch = viewHTML(craft, THU, 10 * 60);
@@ -281,24 +296,24 @@ test('an older backup gains the new fields and does not change XP or gold', () =
 });
 
 test('clearing the day gives a Big clean’s XP and gold back and does not go below the day before it', () => {
-  const state = freshState(THU);
+  const state = freshState(WED);
   const startXP = totalXP(state);
   const startGold = state.gold;
-  toggleListed(state, THU, 'h-dishes', true);
-  toggleBigClean(state, THU, 'living-monthly', true);
-  togglePlainCheck(state, THU, 'menu:lunch', true);
-  const cleared = clearToday(state, THU);
+  toggleListed(state, WED, 'h-dishes', true);
+  toggleBigClean(state, WED, 'living-monthly', true);
+  togglePlainCheck(state, WED, 'menu:lunch', true);
+  const cleared = clearToday(state, WED);
   assert.equal(cleared.xp, 3);
   assert.equal(cleared.gold, 2);
   assert.equal(totalXP(state), startXP);
   assert.equal(state.gold, startGold);
   assert.equal(state.bigCleans['living-monthly'].paidOn, null);
-  assert.equal(state.days[THU].checks['menu:lunch'], undefined);
+  assert.equal(state.days[WED].checks['menu:lunch'], undefined);
 });
 
 test('the offline cache lists the new modules', () => {
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /VERSION = '11'/);
+  assert.match(sw, /VERSION = '12'/);
   for (const file of ['menu-data.js', 'menu.js', 'sabbat-menus.js', 'big-clean.js', 'planner.js', 'workouts.js']) {
     assert.match(sw, new RegExp(file));
   }

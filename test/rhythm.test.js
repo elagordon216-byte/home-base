@@ -18,23 +18,23 @@ const FRI = '2026-11-20';
 const SAT = '2026-11-21';
 
 const FOOD = {
-  [SUN]: 'Light meal prep for the week',
-  [MON]: 'Batch cooking / prep components',
-  [TUE]: 'Homemade bread, if practical',
-  [WED]: 'Simple fresh meal',
-  [THU]: 'Baking / homemade treat',
-  [FRI]: 'Treat day and easy reset',
-  [SAT]: 'Family meal or flexible food plan',
+  [SUN]: 'Meal Prep',
+  [MON]: 'Meal Prep',
+  [TUE]: 'Bold flavors / Bread',
+  [WED]: 'International meals',
+  [THU]: 'Hearty meals / More baking if needed',
+  [FRI]: 'Beautifully presented meals',
+  [SAT]: 'Preserving / Pantry check',
 };
 
 const WITCH = {
-  [SUN]: ['Reflection & reset', 'A weekly spread, a look at the coming week, one tiny intention. No writing required.'],
-  [MON]: ['Hearth & protection', 'Set a household intention; refresh one small home or altar area while doing the bathroom and batch-cooking routine.'],
-  [TUE]: ['Kitchen witchery', 'Bread day: an intention for nourishment, a recipe note, or a kitchen blessing. No writing required.'],
-  [WED]: ['Study & divination', 'Pull a card, read a short reference, or add one note to your grimoire.'],
-  [THU]: ['Craft & growth', 'Fiber craft, seasonal making, plant care, or baking with an intention.'],
-  [FRI]: ['Beauty & gratitude', 'Seasonal decor, a self-care ritual, or three things to celebrate.'],
-  [SAT]: ['Nature & connection', 'Notice the season outdoors, or a family-friendly seasonal activity.'],
+  [SUN]: ['Grounding; weekly planning', 'Grounding; weekly planning.'],
+  [MON]: ['Rest and recharge', 'Possible bath with moon water.'],
+  [TUE]: ['Tackle difficult shadow work', 'Tackle difficult shadow work.'],
+  [WED]: ['Witchy study', 'Witchy study.'],
+  [THU]: ['Warding', 'Warding.'],
+  [FRI]: ['Beautifying and harmonizing', 'Possible devotional bath.'],
+  [SAT]: ['Transformation shadow work; weekly reflection', 'Transformation shadow work; weekly reflection.'],
 };
 
 function home(state, date) {
@@ -50,11 +50,11 @@ function rhythmBlock(html) {
   return html.slice(start, end);
 }
 
-test('each weekday has the v2 food line and the Witchy weekly rhythm', () => {
-  assert.equal(foodLabel(2), 'Homemade bread, if practical');
-  assert.equal(foodLabel(3), 'Simple fresh meal');
-  assert.equal(witchRhythm(3).name, 'Study & divination');
-  assert.deepEqual(FOOD_BY_WEEKDAY[2], 'Homemade bread, if practical');
+test('each weekday has the kitchen line and the Witchy weekly rhythm', () => {
+  assert.equal(foodLabel(2), 'Bold flavors / Bread');
+  assert.equal(foodLabel(3), 'International meals');
+  assert.equal(witchRhythm(3).name, 'Witchy study');
+  assert.deepEqual(FOOD_BY_WEEKDAY[2], 'Bold flavors / Bread');
   for (const date of [SUN, MON, TUE, WED, THU, FRI, SAT]) {
     const wd = weekday(date);
     assert.equal(foodLabel(wd), FOOD[date]);
@@ -68,15 +68,15 @@ test('Home shows both checkboxes for that date, including on a holiday, and not 
   state.ui.room = 'bath';
   const bath = home(state, WED);
   const block = rhythmBlock(bath);
-  assert.match(block, /Simple fresh meal/);
-  assert.match(block, /Study &amp; divination/);
-  assert.match(block, /Pull a card, read a short reference, or add one note to your grimoire/);
+  assert.match(block, /International meals/);
+  assert.match(block, /Witchy study/);
+  assert.match(block, /Mercury · Óðinn · Purple/);
   assert.match(block, /data-kind="rhythm" data-id="food" data-date="2026-11-18"/);
   assert.match(block, /data-kind="rhythm" data-id="witch" data-date="2026-11-18"/);
   assert.equal(bath.split('data-kind="rhythm" data-id="food"').length - 1, 1);
   assert.doesNotMatch(block, /class="xp">\+/);
   assert.doesNotMatch(block, /🪙/);
-  assert.doesNotMatch(block, /Kitchen \+ floors/);
+  assert.doesNotMatch(block, /Living Room \/ Desk/);
   assert.doesNotMatch(block, /h-main-clean/);
   assert.doesNotMatch(block, /data-kind="task"/);
   assert.ok(bath.indexOf('Now') < bath.indexOf('Kitchen and witchy'));
@@ -84,23 +84,23 @@ test('Home shows both checkboxes for that date, including on a holiday, and not 
 
   state.ui.room = 'kitchen';
   const kitchen = rhythmBlock(home(state, WED));
-  assert.match(kitchen, /Simple fresh meal/);
-  assert.match(kitchen, /Study &amp; divination/);
+  assert.match(kitchen, /International meals/);
+  assert.match(kitchen, /Witchy study/);
 
   const tuesday = rhythmBlock(home(state, TUE));
-  assert.match(tuesday, /Homemade bread, if practical/);
-  assert.match(tuesday, /Kitchen witchery/);
-  assert.doesNotMatch(tuesday, /Kitchen \+ floors/);
+  assert.match(tuesday, /Bold flavors \/ Bread/);
+  assert.match(tuesday, /Tackle difficult shadow work/);
+  assert.doesNotMatch(tuesday, /Kitchen \/ Dining/);
   assert.doesNotMatch(tuesday, /h-main-clean/);
 
   setDayType(state, THU, 'holiday');
   state.ui.room = 'kitchen';
   const holiday = home(state, THU);
   const holidayRhythm = rhythmBlock(holiday);
-  assert.match(holidayRhythm, /Baking \/ homemade treat/);
-  assert.match(holidayRhythm, /Craft &amp; growth/);
+  assert.match(holidayRhythm, /Hearty meals \/ More baking if needed/);
+  assert.match(holidayRhythm, /Warding/);
   assert.doesNotMatch(holiday, /data-id="h-main-clean"/);
-  assert.doesNotMatch(holidayRhythm, /Kitchen \+ floors/);
+  assert.doesNotMatch(holidayRhythm, /Whole house/);
 });
 
 test('a rhythm check is stored on that date, pays nothing, and does not lower XP or gold', () => {
@@ -138,7 +138,7 @@ test('a rhythm check is stored on that date, pays nothing, and does not lower XP
   assert.match(html, /class="task done" data-act="check" data-kind="rhythm" data-id="witch"/);
   const next = home(state, THU);
   assert.doesNotMatch(next, /class="task done" data-act="check" data-kind="rhythm"/);
-  assert.match(next, /Baking \/ homemade treat/);
+  assert.match(next, /Hearty meals \/ More baking if needed/);
 
   toggleRhythm(state, WED, 'food', false);
   toggleRhythm(state, WED, 'witch', false);
@@ -161,9 +161,9 @@ test('the Witchy Weekly tab uses the same stored check, not a second copy', () =
   const weekly = viewHTML(state, WED, 10 * 60);
   assert.equal(weekly.split('data-kind="rhythm"').length - 1, 1);
   assert.match(weekly, /class="task done" data-act="check" data-kind="rhythm" data-id="witch" data-date="2026-11-18"/);
-  assert.match(weekly, /Wednesday — Study &amp; divination/);
-  assert.match(weekly, /Pull a card, read a short reference/);
-  assert.match(weekly, /Monday — Hearth &amp; protection/);
+  assert.match(weekly, /Wednesday — Witchy study/);
+  assert.match(weekly, /Mercury · Óðinn · Purple/);
+  assert.match(weekly, /Monday — Rest and recharge/);
   assert.doesNotMatch(weekly, /data-kind="rhythm" data-id="food"/);
   assert.doesNotMatch(weekly, /1 🪙/);
   assert.equal(state.days[WED].checks[RHYTHM_WITCH], true);
@@ -281,5 +281,22 @@ test('a v2 backup still imports, and the Plan food sentence stays the short form
   state.ui.tab = 'plan';
   state.date = WED;
   const plan = viewHTML(state, WED, 10 * 60);
-  assert.match(plan, /Monday batch cooking\. Tuesday bread if you can\. Wednesday a simple meal\. Thursday baking\. Friday a treat\. Saturday flexible\. Sunday light prep\./);
+  assert.match(plan, /Monday meal prep\. Tuesday bold flavors \/ bread\. Wednesday international meals\. Thursday hearty meals \/ more baking if needed\. Friday beautifully presented meals\. Saturday preserving \/ pantry check\. Sunday meal prep\./);
+
+  state.ui.tab = 'write';
+  state.date = MON;
+  const mondayWrite = viewHTML(state, MON, 10 * 60);
+  assert.match(mondayWrite, /Naptime: Lyra Ashmere Ream · Evening: Draft current novel/);
+  assert.match(mondayWrite, /Draft current novel/);
+  assert.doesNotMatch(mondayWrite, /<h2>Ela Gordon<\/h2>/);
+
+  state.date = TUE;
+  const tuesdayWrite = viewHTML(state, TUE, 10 * 60);
+  assert.match(tuesdayWrite, /Naptime: Draft current novel · Evening: Off \(D&amp;D\)/);
+  assert.match(tuesdayWrite, /Author tasks/);
+
+  state.date = FRI;
+  const fridayWrite = viewHTML(state, FRI, 10 * 60);
+  assert.match(fridayWrite, /<h2>Raegan Fox<\/h2>/);
+  assert.match(fridayWrite, /Naptime: Raegan Fox Ream · Evening: Raegan Fox Ream/);
 });

@@ -95,8 +95,8 @@ test('Home names the bake on Thursday and the treat on Friday, and Plan highligh
   assert.match(thursday, /data-rotation="bake"/);
   assert.match(thursday, /This week’s bake: Rolls/);
   assert.doesNotMatch(thursday, /This week’s treat/);
-  assert.match(thursday, /Baking \/ homemade treat/);
-  assert.match(thursday, /Craft &amp; growth/);
+  assert.match(thursday, /Hearty meals \/ More baking if needed/);
+  assert.match(thursday, /Warding/);
   assert.match(thursday, /data-kind="menu" data-id="breakfast"/);
   assert.match(thursday, /data-kind="menu" data-id="dinner"/);
   assert.doesNotMatch(thursday.slice(thursday.indexOf('data-rotation="bake"'), thursday.indexOf('data-kind="menu"')), /XP|gold|Hearthgold/i);
@@ -105,13 +105,13 @@ test('Home names the bake on Thursday and the treat on Friday, and Plan highligh
   assert.match(friday, /data-rotation="treat"/);
   assert.match(friday, /This week’s treat: Cookies \(kiddo can help\)/);
   assert.doesNotMatch(friday, /This week’s bake/);
-  assert.match(friday, /Treat day and easy reset/);
-  assert.match(friday, /Beauty &amp; gratitude/);
+  assert.match(friday, /Beautifully presented meals/);
+  assert.match(friday, /Beautifying and harmonizing/);
   assert.match(friday, /data-kind="menu" data-id="lunch"/);
 
   const wednesday = home(state, '2026-12-02');
   assert.doesNotMatch(wednesday, /data-rotation=/);
-  assert.match(wednesday, /Simple fresh meal/);
+  assert.match(wednesday, /International meals/);
 
   const later = home(state, WEEK2_THU);
   assert.match(later, /This week’s bake: Biscuits/);
@@ -144,7 +144,7 @@ test('Home names the bake on Thursday and the treat on Friday, and Plan highligh
   setDayType(state, WEEK1_THU, 'holiday');
   const holiday = home(state, WEEK1_THU);
   assert.match(holiday, /This week’s bake: Rolls/);
-  assert.match(holiday, /Baking \/ homemade treat/);
+  assert.match(holiday, /Hearty meals \/ More baking if needed/);
   assert.doesNotMatch(holiday, /data-id="h-main-clean"/);
 
   setMenuStart(state, WEEK2_MON);
@@ -160,5 +160,5 @@ test('Home names the bake on Thursday and the treat on Friday, and Plan highligh
   const ui = readFileSync(new URL('../js/ui.js', import.meta.url), 'utf8');
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
   assert.match(ui, /home-base-v3/);
-  assert.match(sw, /VERSION = '11'/);
+  assert.match(sw, /VERSION = '12'/);
 });

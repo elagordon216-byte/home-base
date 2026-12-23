@@ -11,8 +11,8 @@ import { totalXP } from '../js/xp.js';
 const TODAY = '2026-11-19';
 const MON = '2026-11-16';
 const TUE = '2026-11-17';
-const FRI = '2026-11-20';
-const NEXT_FRI = '2026-11-27';
+const SAT = '2026-11-21';
+const NEXT_SAT = '2026-11-28';
 
 function roomsAt(level, untouched = 0) {
   const rooms = initialRooms();
@@ -36,9 +36,12 @@ test('only a focus-day main clean moves a room, and Sparkling is the cap', () =>
   const dishes = { 'task:h-dishes': true };
   assert.equal(gain('kitchen', dishes, 2), 0);
   assert.equal(gain('kitchen', clean, 2), 1);
-  assert.equal(gain('kitchen', clean, 4), 0);
-  assert.equal(gain('bath', clean, 1), 1);
+  assert.equal(gain('kitchen', clean, 3), 0);
+  assert.equal(gain('mine', clean, 1), 1);
+  assert.equal(gain('bath', clean, 1), 0);
   assert.equal(gain('laundry', clean, 5), 1);
+  assert.equal(gain('kitchen', clean, 4), 1);
+  assert.equal(gain('kitchen', clean, 6), 1);
   assert.equal(gain('kitchen', { 'basket:basket0': true }, 2), 0);
   const capped = settleDay(roomsAt(4), clean, TUE, false);
   assert.equal(capped.rooms.kitchen.level, 4);
@@ -49,20 +52,24 @@ test('only a focus-day main clean moves a room, and Sparkling is the cap', () =>
 
 test('main cleaning touches only that day’s focus rooms, one level each', () => {
   const checks = { 'task:h-main-clean': true };
-  assert.deepEqual(focusRoomIds(1), ['bath']);
-  assert.equal(lastFocusWeekday('kitchen'), 5);
-  assert.equal(lastFocusWeekday('laundry'), 5);
-  assert.equal(isTouched('bath', checks, 1), true);
+  assert.deepEqual(focusRoomIds(1), ['mine', 'kids']);
+  assert.deepEqual(focusRoomIds(2), ['kitchen']);
+  assert.deepEqual(focusRoomIds(3), ['living']);
+  assert.deepEqual(focusRoomIds(5), ['bath', 'laundry', 'mine', 'kids']);
+  assert.equal(lastFocusWeekday('kitchen'), 6);
+  assert.equal(lastFocusWeekday('laundry'), 6);
+  assert.equal(isTouched('mine', checks, 1), true);
   assert.equal(isTouched('kitchen', checks, 1), false);
-  assert.equal(gain('bath', checks, 1), 1);
+  assert.equal(gain('mine', checks, 1), 1);
   for (const id of ['mine', 'kids', 'living', 'kitchen', 'laundry', 'bath']) {
-    assert.equal(isTouched(id, checks, 5), true, id);
-    assert.equal(gain(id, checks, 5), 1);
+    assert.equal(isTouched(id, checks, 4), true, id);
+    assert.equal(gain(id, checks, 4), 1);
+    assert.equal(isTouched(id, checks, 6), true, id);
+    assert.equal(gain(id, checks, 6), 1);
   }
-  assert.equal(isTouched('kitchen', checks, 6), false);
+  assert.equal(isTouched('kitchen', checks, 5), false);
   assert.equal(isTouched('bath', checks, 0), false);
   assert.equal(focusRoomIds(0).length, 0);
-  assert.equal(focusRoomIds(6).length, 0);
 });
 
 test('baskets and everyday tasks do not move a room, and basket XP is still paid once', () => {
@@ -93,35 +100,35 @@ test('a missed focus week drops one level, a cleaned focus day does not, and Dus
   rooms = settleDay(rooms, { 'task:h-main-clean': true }, TUE, false).rooms;
   assert.equal(rooms.kitchen.level, 2);
   assert.equal(rooms.bath.level, 1);
-  rooms = settleDay(rooms, {}, FRI, false).rooms;
+  rooms = settleDay(rooms, {}, SAT, false).rooms;
   assert.equal(rooms.kitchen.level, 2);
   assert.equal(rooms.bath.level, 0);
   assert.equal(rooms.laundry.level, 0);
-  const floor = settleDay(roomsAt(0), {}, FRI, false);
+  const floor = settleDay(roomsAt(0), {}, SAT, false);
   assert.equal(floor.rooms.kitchen.level, 0);
   assert.equal(floor.events.some(e => e.roomId === 'kitchen'), false);
 
   let twice = roomsAt(2);
-  twice = settleDay(twice, {}, FRI, false).rooms;
+  twice = settleDay(twice, {}, SAT, false).rooms;
   assert.equal(twice.kitchen.level, 1);
-  twice = settleDay(twice, {}, FRI, false).rooms;
+  twice = settleDay(twice, {}, SAT, false).rooms;
   assert.equal(twice.kitchen.level, 1);
-  twice = settleDay(twice, {}, NEXT_FRI, false).rooms;
+  twice = settleDay(twice, {}, NEXT_SAT, false).rooms;
   assert.equal(twice.kitchen.level, 0);
 });
 
 test('a paused focus day is not a miss, and a clean that day still moves the room', () => {
   let paused = settleDay(roomsAt(1), {}, TUE, true).rooms;
-  paused = settleDay(paused, {}, FRI, true).rooms;
+  paused = settleDay(paused, {}, SAT, true).rooms;
   assert.equal(paused.kitchen.level, 1);
 
   let cleaned = settleDay(roomsAt(1), { 'task:h-main-clean': true }, TUE, true).rooms;
   assert.equal(cleaned.kitchen.level, 2);
-  cleaned = settleDay(cleaned, {}, FRI, false).rooms;
+  cleaned = settleDay(cleaned, {}, SAT, false).rooms;
   assert.equal(cleaned.kitchen.level, 2);
 
   let missedLater = settleDay(roomsAt(1), {}, TUE, true).rooms;
-  missedLater = settleDay(missedLater, {}, FRI, false).rooms;
+  missedLater = settleDay(missedLater, {}, SAT, false).rooms;
   assert.equal(missedLater.kitchen.level, 0);
 });
 
@@ -155,13 +162,17 @@ test('an older room save keeps its level and starts the focus week fresh', () =>
 test('focus bonus is +1 XP on top of the task’s own 1 XP, and only when a room is in focus', () => {
   const tuesday = '2026-11-17';
   const saturday = '2026-11-14';
+  const sunday = '2026-11-15';
   const state = freshState(TODAY);
   const on = toggleListed(state, tuesday, 'h-main-clean', true);
   assert.equal(state.xpLog.find(e => e.key === 'task:h-main-clean').amount, 1);
   assert.equal(state.xpLog.find(e => e.key === 'focus-bonus').amount, 1);
   assert.equal(on.xp, 2);
-  toggleListed(state, saturday, 'h-main-clean', true);
-  const saturdayAwards = state.xpLog.filter(e => e.date === saturday);
-  assert.deepEqual(saturdayAwards.map(e => e.key), ['task:h-main-clean']);
-  assert.equal(saturdayAwards[0].amount, 1);
+  const sat = toggleListed(state, saturday, 'h-main-clean', true);
+  assert.equal(sat.xp, 2);
+  assert.equal(state.xpLog.find(e => e.date === saturday && e.key === 'focus-bonus').amount, 1);
+  toggleListed(state, sunday, 'h-main-clean', true);
+  const sundayAwards = state.xpLog.filter(e => e.date === sunday);
+  assert.deepEqual(sundayAwards.map(e => e.key), ['task:h-main-clean']);
+  assert.equal(sundayAwards[0].amount, 1);
 });

@@ -99,30 +99,32 @@ test('a Holiday is not a missed focus day and does not level a room', () => {
   let paused = settleDay(roomsAt(1), { 'task:h-main-clean': true }, TUE, true, true).rooms;
   assert.equal(paused.kitchen.level, 1);
   assert.equal(paused.kitchen.focus.tended, false);
-  paused = settleDay(paused, {}, FRI, true, true).rooms;
+  paused = settleDay(paused, {}, '2026-11-21', true, true).rooms;
   assert.equal(paused.kitchen.level, 1);
 
   let cleaned = settleDay(roomsAt(1), { 'task:h-main-clean': true }, TUE, false, false).rooms;
   assert.equal(cleaned.kitchen.level, 2);
-  cleaned = settleDay(cleaned, { 'task:h-main-clean': true }, FRI, true, true).rooms;
+  cleaned = settleDay(cleaned, { 'task:h-main-clean': true }, '2026-11-21', true, true).rooms;
   assert.equal(cleaned.kitchen.level, 2);
 
   let earlierMiss = settleDay(roomsAt(1), {}, TUE, false, false).rooms;
-  earlierMiss = settleDay(earlierMiss, {}, FRI, true, true).rooms;
+  earlierMiss = settleDay(earlierMiss, {}, '2026-11-21', true, true).rooms;
   assert.equal(earlierMiss.kitchen.level, 0);
 
   const state = freshState(MON);
   const xp = totalXP(state);
   const gold = state.gold;
   setDayType(state, TUE, 'holiday');
-  setDayType(state, FRI, 'holiday');
+  setDayType(state, THU, 'holiday');
+  setDayType(state, '2026-11-21', 'holiday');
   toggleListed(state, TUE, 'h-main-clean', true);
   const afterPay = totalXP(state);
   state.roomsSettledThrough = '2026-11-15';
   catchUpRooms(state, '2026-11-23');
   assert.equal(state.rooms.kitchen.level, 1);
-  assert.equal(state.rooms.laundry.level, 1);
+  assert.equal(state.rooms.laundry.level, 0);
   assert.equal(state.rooms.bath.level, 0);
+  assert.equal(state.rooms.mine.level, 0);
   assert.equal(totalXP(state), afterPay);
   assert.equal(state.gold, gold + 1);
   assert.ok(afterPay > xp);
@@ -199,7 +201,7 @@ test('Today on a Holiday is essentials, self-care, and that day’s witchy tasks
   assert.doesNotMatch(home, /data-id="h-main-clean"/);
   assert.doesNotMatch(home, /data-id="l-washer"/);
   assert.doesNotMatch(home, /Dishes and kitchen reset are the daily anchor/);
-  assert.doesNotMatch(home, /Living areas \+ baking/);
+  assert.doesNotMatch(home, /Whole house · public areas and porch \/ doorways/);
   assert.match(home, /doesn’t count as a missed focus day/);
 
   state.ui.tab = 'plan';

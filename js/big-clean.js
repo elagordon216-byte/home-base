@@ -33,38 +33,38 @@ export const MAINTENANCE_DEFAULTS = [
 
 /**
  * One checkbox per draft bullet, so a Tuesday with four phrases is still one pay.
- * planOnly items stay on the Plan list. house items show on Friday with any room open.
+ * planOnly items stay on the Plan list. house items show on Thursday with any room open.
  * Linked maintenance id updates the tracker when this is checked, and the other way.
  */
 export const BIG_CLEANS = [
-  { id: 'bath-monthly', cadence: 'monthly', weekdays: [1], rooms: ['bath'], label: 'Wash bath mats; wipe the mirror; a quick toiletries tidy' },
+  { id: 'bath-monthly', cadence: 'monthly', weekdays: [5], rooms: ['bath'], label: 'Wash bath mats; wipe the mirror; a quick toiletries tidy' },
   { id: 'kitchen-monthly', cadence: 'monthly', weekdays: [2], rooms: ['kitchen'], label: 'Sanitize the trash can; wipe cabinet fronts' },
-  { id: 'beds-monthly', cadence: 'monthly', weekdays: [3], rooms: ['mine', 'kids'], label: 'Wash all sheets and pillowcases; wipe nightstands' },
-  { id: 'living-monthly', cadence: 'monthly', weekdays: [4], rooms: ['living'], label: 'Dust shelves; wipe electronics / screens' },
+  { id: 'beds-monthly', cadence: 'monthly', weekdays: [1], rooms: ['mine', 'kids'], label: 'Wash all sheets and pillowcases; wipe nightstands' },
+  { id: 'living-monthly', cadence: 'monthly', weekdays: [3], rooms: ['living'], label: 'Dust shelves; wipe electronics / screens' },
   { id: 'washer-monthly', cadence: 'monthly', weekdays: [5], rooms: ['laundry'], label: 'Run a washer cleaning cycle; tidy laundry supplies' },
-  { id: 'hvac-monthly', cadence: 'monthly', weekdays: [5], house: true, maintenance: 'hvac', label: 'Check the HVAC filter and replace it if it is dirty' },
-  { id: 'smoke-monthly', cadence: 'monthly', weekdays: [5], house: true, maintenance: 'smoke', label: 'Test smoke and CO detectors' },
+  { id: 'hvac-monthly', cadence: 'monthly', weekdays: [4], house: true, maintenance: 'hvac', label: 'Check the HVAC filter and replace it if it is dirty' },
+  { id: 'smoke-monthly', cadence: 'monthly', weekdays: [4], house: true, maintenance: 'smoke', label: 'Test smoke and CO detectors' },
 
-  { id: 'bath-quarter', cadence: 'quarterly', weekdays: [1], rooms: ['bath'], label: 'Scrub the toilet more thoroughly; clean shower grout' },
+  { id: 'bath-quarter', cadence: 'quarterly', weekdays: [5], rooms: ['bath'], label: 'Scrub the toilet more thoroughly; clean shower grout' },
   { id: 'kitchen-quarter', cadence: 'quarterly', weekdays: [2], rooms: ['kitchen'], label: 'Clean the refrigerator; clean the oven; organize the pantry; a deeper cabinet clean' },
-  { id: 'beds-quarter', cadence: 'quarterly', weekdays: [3], rooms: ['mine', 'kids'], label: 'Vacuum floors more thoroughly, including under the bed if you can; a light closet tidy' },
-  { id: 'living-quarter', cadence: 'quarterly', weekdays: [4], rooms: ['living'], label: 'Vacuum under furniture; vacuum or wipe furniture; wash interior windows in living areas' },
-  { id: 'hvac-quarter', cadence: 'quarterly', weekdays: [5], house: true, maintenance: 'hvac', label: 'Replace the HVAC filter if it was not replaced this quarter' },
-  { id: 'fans-quarter', cadence: 'quarterly', weekdays: [5], house: true, label: 'Dust ceiling fans and vent covers' },
+  { id: 'beds-quarter', cadence: 'quarterly', weekdays: [1], rooms: ['mine', 'kids'], label: 'Vacuum floors more thoroughly, including under the bed if you can; a light closet tidy' },
+  { id: 'living-quarter', cadence: 'quarterly', weekdays: [3], rooms: ['living'], label: 'Vacuum under furniture; vacuum or wipe furniture; wash interior windows in living areas' },
+  { id: 'hvac-quarter', cadence: 'quarterly', weekdays: [4], house: true, maintenance: 'hvac', label: 'Replace the HVAC filter if it was not replaced this quarter' },
+  { id: 'fans-quarter', cadence: 'quarterly', weekdays: [4], house: true, label: 'Dust ceiling fans and vent covers' },
 
-  { id: 'mattress-semi', cadence: 'semi-annual', weekdays: [3], rooms: ['mine', 'kids'], label: 'Rotate mattresses' },
-  { id: 'batteries-semi', cadence: 'semi-annual', weekdays: [5], house: true, maintenance: 'smoke', label: 'Replace smoke / CO detector batteries' },
+  { id: 'mattress-semi', cadence: 'semi-annual', weekdays: [1], rooms: ['mine', 'kids'], label: 'Rotate mattresses' },
+  { id: 'batteries-semi', cadence: 'semi-annual', weekdays: [4], house: true, maintenance: 'smoke', label: 'Replace smoke / CO detector batteries' },
   { id: 'behind-semi', cadence: 'semi-annual', weekdays: [2], rooms: ['kitchen'], label: 'Clean behind and under the fridge and stove' },
-  { id: 'windows-semi', cadence: 'semi-annual', weekdays: [4], rooms: ['living'], label: 'Wash windows more thoroughly if the quarterly pass was skipped' },
-  { id: 'gutters-semi', cadence: 'semi-annual', weekdays: [5], house: true, label: 'Gutters, if the house has them' },
+  { id: 'windows-semi', cadence: 'semi-annual', weekdays: [3], rooms: ['living'], label: 'Wash windows more thoroughly if the quarterly pass was skipped' },
+  { id: 'gutters-semi', cadence: 'semi-annual', weekdays: [4], house: true, label: 'Gutters, if the house has them' },
 
-  { id: 'dryer-annual', cadence: 'annual', weekdays: [5], rooms: ['laundry'], maintenance: 'dryer', label: 'Clean the dryer vent' },
-  { id: 'water-annual', cadence: 'annual', weekdays: [5], house: true, maintenance: 'water', label: 'Water heater check' },
-  { id: 'appliance-annual', cadence: 'annual', weekdays: [5], house: true, maintenance: 'appliance', label: 'Appliance service check (fridge coils, washer hoses, dryer lint housing)' },
-  { id: 'hvac-pro-annual', cadence: 'annual', weekdays: [5], house: true, label: 'HVAC professional service' },
-  { id: 'extinguisher-annual', cadence: 'annual', weekdays: [5], house: true, label: 'Fire-extinguisher check' },
+  { id: 'dryer-annual', cadence: 'annual', weekdays: [4], house: true, rooms: ['laundry'], maintenance: 'dryer', label: 'Clean the dryer vent' },
+  { id: 'water-annual', cadence: 'annual', weekdays: [4], house: true, maintenance: 'water', label: 'Water heater check' },
+  { id: 'appliance-annual', cadence: 'annual', weekdays: [4], house: true, maintenance: 'appliance', label: 'Appliance service check (fridge coils, washer hoses, dryer lint housing)' },
+  { id: 'hvac-pro-annual', cadence: 'annual', weekdays: [4], house: true, label: 'HVAC professional service' },
+  { id: 'extinguisher-annual', cadence: 'annual', weekdays: [4], house: true, label: 'Fire-extinguisher check' },
 
-  { id: 'den-office', cadence: 'quarterly', weekdays: [], rooms: [], planOnly: true, label: 'Den / office: paperwork sort, dust shelves, clean the keyboard, vacuum that floor' },
+  { id: 'den-office', cadence: 'quarterly', weekdays: [3], rooms: [], planOnly: true, label: 'Den / office: paperwork sort, dust shelves, clean the keyboard, vacuum that floor' },
 ];
 
 export function addMonths(iso, n) {
@@ -170,8 +170,8 @@ export function dueBy(rec, item, iso) {
   return true;
 }
 
-function focusDateOf(friday, focusWd) {
-  return dateShift(weekStart(friday), focusWd - 1);
+function focusDateOf(resetDay, focusWd) {
+  return dateShift(weekStart(resetDay), focusWd - 1);
 }
 
 function doneBetween(rec, start, end) {
@@ -183,8 +183,8 @@ function doneBetween(rec, start, end) {
 /**
  * Big cleans to show under the room card, on that room's focus day.
  * They sit with Today's main cleaning task no matter which room is open,
- * the same way the main clean does. House-wide Friday items are included.
- * Overflow: Friday only, still-open Mon–Thu items whose focus day was not a Holiday.
+ * the same way the main clean does. House-wide Thursday items are included.
+ * Overflow: Saturday only, still-open Mon–Fri items whose focus day was not a Holiday.
  */
 export function bigCleansForHome(state, iso) {
   if (bigCleansHidden(state, iso)) return [];
@@ -201,8 +201,8 @@ export function bigCleansForHome(state, iso) {
       out.push({ item, overflow: false });
       continue;
     }
-    if (wd !== 5 || item.house || item.weekdays.includes(5)) continue;
-    const focusWd = item.weekdays.find(d => d >= 1 && d <= 4);
+    if (wd !== 6 || item.weekdays.includes(6)) continue;
+    const focusWd = item.weekdays.find(d => d >= 1 && d <= 5);
     if (focusWd == null) continue;
     const focusDate = focusDateOf(iso, focusWd);
     if (isHoliday(state.days?.[focusDate]?.notes, focusDate)) continue;
