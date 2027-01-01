@@ -34,7 +34,7 @@ A backup you export from this app uses schema 3 and the same kind of filename. Y
 
 ## Day to day
 
-- **Home** is the house. A room moves up one level when you do its main clean on a focus day, and down one level if that week’s focus days are missed. The level never changes your XP.
+- **Home** is the house. A room moves up one level when you do its main clean on a focus day, and down one level if that week’s focus days are missed. The level never changes your XP. Big cleans for every room sit in their own card under the house, with today’s list and what’s coming up.
 - **Today** is the checklist, the Now card, essentials, and the weekly quest. Self-care (shower, teeth, hair, and a few other grooming steps) is on the list at 1 XP and 1 gold, the same as the other ordinary tasks.
 - **Write** shows the day’s naptime and evening author focus. Tuesday evening is off for D&D. Sunday naptime writing is optional, and Sunday evening is off. The morning novel is optional on Tuesday and Sunday and still pays +3 XP if you do it.
 - **Witchy**, **Log**, **Plan**, and **Rewards** are the same jobs as v2, plus the character sheet. Lunar and Sabbat tasks stay checked until the next phase or Sabbat, or until you uncheck them.

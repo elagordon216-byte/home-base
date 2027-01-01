@@ -17,7 +17,7 @@ import { labelForKey, snapshotFor } from './snapshot.js';
 import { activeSabbatKey, phaseOfDay, sabbatOfDay, seasonalInfo, moonPhaseFor, nextMoonEvent, PHASE_NAMES, PRINCIPAL, SABBAT_INFO } from './moon.js';
 import { priorityName, tpl } from './labels.js';
 import { authorFocusLine, foodLabel, RHYTHM_FOOD, RHYTHM_WITCH, weekdayPlan, witchLine, witchRhythm, WITCH_RHYTHM } from './rhythm.js';
-import { craftHTML, homeBigCleanHTML, homeMenuHTML, planExtrasHTML, sabbatFoodHTML, writeExtrasHTML } from './planner.js';
+import { craftHTML, homeBigCleansCardHTML, homeMenuHTML, planExtrasHTML, sabbatFoodHTML, writeExtrasHTML } from './planner.js';
 import { sabbatScheduleHTML } from './sabbat-menus.js';
 import {
   BADDAY_ITEMS, EF_BONUSES, LIST_GROUPS, NO_XP_IDS, TIMER_MILESTONES, levelRewardCatalog, lunarPhaseData,
@@ -209,6 +209,7 @@ function homeHTML(state, today, minutes) {
       </div>
       ${decor ? `<div class="decor" style="margin-top:10px">${decor}</div>` : ''}
     </section>`,
+    homeBigCleansCardHTML(state, today),
     `<section class="panel">
       <div class="head"><h2>${room.icon} ${esc(room.name)}</h2><span class="pill">${esc(room.levelName)} · ${room.levelNumber}/5</span></div>
       <p class="muted">${holiday ? 'Holiday: no room focus today. Cleaning doesn’t move this room.' : (room.focus ? '⭐ Focus day (' + esc(FOCUS_LABELS[wd]) + '). The main cleaning task moves this room up one level. Other tasks don’t.' : 'This room moves up only when you clean it on a focus day.')}</p>
@@ -217,7 +218,6 @@ function homeHTML(state, today, minutes) {
         kind: 'task', id: MAIN_CLEAN, label: 'Today’s main cleaning task', sub: mainSub,
         xp: (1 + bonus) + ' XP', done: checked(state, today, 'task:' + MAIN_CLEAN),
       })}</div>`}
-      ${homeBigCleanHTML(state, today)}
     </section>`,
     questHTML(state, today),
     focusHTML(state, today),

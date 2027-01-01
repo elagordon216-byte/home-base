@@ -15,7 +15,8 @@ import {
 } from './menu.js';
 import { sabbatDinnerHTML, sabbatGroceryHTML } from './sabbat-menus.js';
 import {
-  BIG_CLEANS, bigCleansForHome, normalizeBigCleans, setMaintenanceLastDone, setMaintenanceNextDue,
+  BIG_CLEANS, bigCleansForHome, bigCleansHidden, comingUpBigCleans, normalizeBigCleans,
+  setMaintenanceLastDone, setMaintenanceNextDue,
 } from './big-clean.js';
 
 export const SABBAT_FOOD = {
@@ -403,10 +404,8 @@ function placeLabel(item) {
   return names.join(' and ');
 }
 
-export function homeBigCleanHTML(state, date) {
-  const rows = bigCleansForHome(state, date);
-  if (!rows.length) return '';
-  const buttons = rows.map(({ item, overflow }) => taskButton({
+function bigCleanTodayButtons(state, date, rows) {
+  return rows.map(({ item, overflow }) => taskButton({
     kind: 'big',
     id: item.id,
     label: 'Big clean: ' + item.label,
@@ -415,7 +414,43 @@ export function homeBigCleanHTML(state, date) {
     done: state.bigCleans?.[item.id]?.paidOn === date,
     date,
   })).join('');
-  return `<div class="tasks" data-big-cleans="home" style="margin-top:8px">${buttons}</div>`;
+}
+
+function comingUpRowsHTML(rows) {
+  return rows.map(({ item, showOn }) => {
+    const where = item.house ? 'Whole house' : (placeLabel(item) || 'Whole house');
+    const cadence = CADENCE_LABEL[item.cadence] || item.cadence;
+    return `<div class="card" data-big-coming="${esc(item.id)}"><strong>${esc(item.label)}</strong><small>${esc(where)} · ${esc(cadence)} · ${esc(fmtDate(showOn))}</small></div>`;
+  }).join('');
+}
+
+/**
+ * Home card: today’s Big cleans from every room, then the next few coming up.
+ * Always shown when there is anything to list, including on a resting day.
+ */
+export function homeBigCleansCardHTML(state, date) {
+  const hidden = bigCleansHidden(state, date);
+  const todayRows = hidden ? [] : bigCleansForHome(state, date);
+  const coming = comingUpBigCleans(state, date, 5);
+  if (!todayRows.length && !coming.length && !hidden) return '';
+  let todayBody;
+  if (hidden) {
+    todayBody = '<p class="muted">Big cleans are resting today.</p>';
+  } else if (!todayRows.length) {
+    todayBody = '<p class="muted">No big clean today. Here’s what’s coming.</p>';
+  } else {
+    todayBody = `<div class="tasks" data-big-cleans="home">${bigCleanTodayButtons(state, date, todayRows)}</div>`;
+  }
+  const comingBody = coming.length
+    ? `<h3>Coming up</h3><div class="tasks" data-big-coming-up="home">${comingUpRowsHTML(coming)}</div>`
+    : '';
+  return `<section class="panel" data-big-cleans-card="home">
+    <div class="head"><h2>Big cleans</h2><span class="pill">Optional</span></div>
+    <p class="muted">Today’s extras from every room, plus what’s next. Checking one pays 2 XP and 1 gold. The room level stays put.</p>
+    <h3>Today</h3>
+    ${todayBody}
+    ${comingBody}
+  </section>`;
 }
 
 function groceryButtons(state, period, bucket, items) {

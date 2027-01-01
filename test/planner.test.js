@@ -4,7 +4,10 @@ import { readFileSync } from 'node:fs';
 import { freshState, exportBackup, importBackup } from '../js/migrate.js';
 import { clearToday, setDayType, toggleBigClean, toggleListed, togglePlainCheck } from '../js/actions.js';
 import { FOCUS_ROOMS, liveLevel, settleDay } from '../js/rooms.js';
-import { addMonths, BIG_CLEAN_FOCUS_XP, BIG_CLEAN_GOLD, BIG_CLEAN_TASK_XP, bigCleansForHome, setMaintenanceLastDone } from '../js/big-clean.js';
+import {
+  addMonths, BIG_CLEAN_FOCUS_XP, BIG_CLEAN_GOLD, BIG_CLEAN_TASK_XP, bigCleanById, bigCleansForHome,
+  comingUpBigCleans, nextBigCleanHomeDate, setMaintenanceLastDone,
+} from '../js/big-clean.js';
 import {
   clearGrocery, groceryChecked, menuDay, menuWeekNumber, monthlyGroceryItems, setMenuStart, toggleGrocery, weeklyGroceryItems,
 } from '../js/menu.js';
@@ -192,14 +195,82 @@ test('Big cleans stay off Home on Sick Day, Holiday, Hyperfocus, and Bad Day', (
     const state = freshState(WED);
     setDayType(state, WED, type);
     assert.equal(bigCleansForHome(state, WED, 'living').length, 0);
-    assert.doesNotMatch(home(state, WED, 'living'), /data-kind="big"/);
+    const html = home(state, WED, 'living');
+    assert.doesNotMatch(html, /data-kind="big"/);
+    assert.match(html, /data-big-cleans-card="home"/);
+    assert.match(html, /Big cleans are resting today/);
+    assert.match(html, /Coming up/);
+    assert.match(html, /data-big-coming=/);
   }
   const bad = freshState(WED);
   bad.days[WED] = { checks: {}, custom: [], notes: {}, badDay: true };
-  assert.doesNotMatch(home(bad, WED, 'living'), /data-kind="big"/);
+  const badHtml = home(bad, WED, 'living');
+  assert.doesNotMatch(badHtml, /data-kind="big"/);
+  assert.match(badHtml, /Big cleans are resting today/);
+  assert.match(badHtml, /data-big-coming=/);
   const low = freshState(WED);
   low.days[WED] = { checks: {}, custom: [], notes: { energy: 'low' }, badDay: false };
   assert.match(home(low, WED, 'living'), /data-id="living-monthly"/);
+});
+
+test('the Home Big cleans card lists today from every room, not only the selected room', () => {
+  const friday = freshState(FRI);
+  const kitchen = home(friday, FRI, 'kitchen');
+  assert.match(kitchen, /data-big-cleans-card="home"/);
+  const houseAt = kitchen.indexOf('Your house');
+  const cardAt = kitchen.indexOf('data-big-cleans-card="home"');
+  const roomAt = kitchen.indexOf('🍽️ Kitchen/dining');
+  assert.ok(houseAt >= 0 && cardAt > houseAt && roomAt > cardAt);
+  assert.match(kitchen, /data-kind="big" data-id="bath-monthly"/);
+  assert.match(kitchen, /data-kind="big" data-id="washer-monthly"/);
+  assert.match(kitchen, /Bathroom/);
+  assert.match(kitchen, /Laundry room/);
+  assert.equal((kitchen.match(/data-kind="big" data-id="bath-monthly"/g) || []).length, 1);
+  const living = home(friday, FRI, 'living');
+  assert.match(living, /data-kind="big" data-id="bath-monthly"/);
+  const paid = toggleBigClean(friday, FRI, 'bath-monthly', true);
+  assert.equal(paid.xp, 2);
+  assert.equal(paid.gold, 1);
+  const after = home(friday, FRI, 'kitchen');
+  assert.match(after, /data-kind="big" data-id="bath-monthly"/);
+  assert.match(after, /class="task done"[^>]*data-id="bath-monthly"/);
+});
+
+test('Coming up lists the next Big cleans soonest first, not the ones due today', () => {
+  const sunday = freshState(SUN);
+  const html = home(sunday, SUN, 'kitchen');
+  assert.match(html, /No big clean today\. Here’s what’s coming\./);
+  assert.doesNotMatch(html, /data-kind="big"/);
+  const coming = comingUpBigCleans(sunday, SUN, 5);
+  assert.equal(coming.length, 5);
+  assert.deepEqual(coming.map(row => row.item.id), [
+    'beds-monthly',
+    'kitchen-monthly',
+    'living-monthly',
+    'hvac-monthly',
+    'smoke-monthly',
+  ]);
+  assert.deepEqual(coming.map(row => row.showOn), [
+    '2026-12-07',
+    '2026-12-08',
+    '2026-12-09',
+    '2026-12-10',
+    '2026-12-10',
+  ]);
+  const first = html.indexOf('data-big-coming="beds-monthly"');
+  const second = html.indexOf('data-big-coming="kitchen-monthly"');
+  const third = html.indexOf('data-big-coming="living-monthly"');
+  assert.ok(first >= 0 && second > first && third > second);
+  assert.match(html, /My bedroom and Kids&#39; bedroom/);
+  assert.match(html, /Whole house/);
+  assert.match(html, /Monthly/);
+  assert.equal(sunday.bigCleans['bath-quarter'].nextDue, '2027-03-06');
+  assert.equal(nextBigCleanHomeDate(sunday, bigCleanById('bath-quarter'), SUN), '2027-03-12');
+  const friday = freshState(FRI);
+  const fridayComing = comingUpBigCleans(friday, FRI, 5);
+  assert.equal(fridayComing.some(row => row.item.id === 'bath-monthly'), false);
+  assert.equal(fridayComing[0].item.id, 'beds-monthly');
+  assert.equal(fridayComing[0].showOn, '2026-12-07');
 });
 
 test('Plan keeps den and office off the Wednesday room, and logs pay nothing', () => {
@@ -313,7 +384,7 @@ test('clearing the day gives a Big clean’s XP and gold back and does not go be
 
 test('the offline cache lists the new modules', () => {
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /VERSION = '13'/);
+  assert.match(sw, /VERSION = '14'/);
   for (const file of ['menu-data.js', 'menu.js', 'sabbat-menus.js', 'big-clean.js', 'planner.js', 'workouts.js']) {
     assert.match(sw, new RegExp(file));
   }
