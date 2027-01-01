@@ -217,6 +217,54 @@ export function rollBigClean(item, date) {
   return addMonths(date, CADENCE_MONTHS[item.cadence] || 1);
 }
 
+function itemWeekday(item) {
+  return item.weekdays.find(d => d >= 1 && d <= 5) ?? item.weekdays[0];
+}
+
+/** Cadence due date: stored next look, last done plus cadence, or today if never scheduled. */
+export function bigCleanDueDate(rec, item, today) {
+  if (rec?.nextDue) return rec.nextDue;
+  if (rec?.lastDone) return addMonths(rec.lastDone, CADENCE_MONTHS[item.cadence] || 1);
+  return today;
+}
+
+/** First date on or after iso that falls on this item’s own weekday. */
+export function rollToOwnWeekday(iso, item) {
+  const wd = itemWeekday(item);
+  const cur = weekday(iso);
+  return dateShift(iso, (wd - cur + 7) % 7);
+}
+
+/**
+ * Date this Big clean will next show on Home: its next due date rolled forward
+ * to its own weekday. If that due date is today or earlier, the next own weekday
+ * on or after today.
+ */
+export function nextBigCleanHomeDate(state, item, today) {
+  const rec = state.bigCleans?.[item.id] || {};
+  const due = bigCleanDueDate(rec, item, today);
+  const start = due > today ? due : today;
+  return rollToOwnWeekday(start, item);
+}
+
+/**
+ * Next Big cleans that are not due today, soonest first.
+ * Hidden days still list these; today’s due items stay off this list.
+ */
+export function comingUpBigCleans(state, today, limit = 5) {
+  const todayIds = new Set(bigCleansForHome(state, today).map(row => row.item.id));
+  const rows = [];
+  for (const item of BIG_CLEANS) {
+    if (item.planOnly) continue;
+    if (todayIds.has(item.id)) continue;
+    const showOn = nextBigCleanHomeDate(state, item, today);
+    if (!showOn || showOn <= today) continue;
+    rows.push({ item, showOn });
+  }
+  rows.sort((a, b) => (a.showOn < b.showOn ? -1 : a.showOn > b.showOn ? 1 : 0));
+  return rows.slice(0, limit);
+}
+
 export function stampMaintenance(state, rowId, date) {
   const row = (state.maintenance || []).find(r => r.id === rowId);
   if (!row) return;
